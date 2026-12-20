@@ -1,10 +1,20 @@
 # KidsCamera
 
-Raspberry Pi Zero 2 W 向けの試作用 SD イメージ。計画の PR 1 では UART での起動確認と写真領域の永続化を扱います。撮影・液晶・ボタン・電池制御は未実装です。外部 5 V 電源で大人が試験してください。
+Raspberry Pi Zero 2 W 向けの試作用 SD イメージ（experimental）。計画の PR 1 では UART での起動確認と写真領域の永続化を扱います。撮影・液晶・ボタン・電池制御は未実装です。外部 5 V 電源で大人が試験してください。
 
-## イメージを入手する
+## 自分で作ったイメージを Windows で使う
 
-GitHub の **Actions → KidsCamera SD image** で対象コミットの成功した実行を開き、Artifacts の `kidscam-zero2w-…` をダウンロードして ZIP を展開します。保存期間は 7 日です。Windows では展開先で次を実行し、SHA256SUMS の同名ファイルの値と照合します。
+配布条件の確認が済むまで、Actions にはイメージを添付しません。下記の Linux 手順で生成・検査した後、次を実行します。
+
+```sh
+cd out/images
+xz -T2 -k sdcard.img
+xz -t sdcard.img.xz
+sha256sum sdcard.img sdcard.img.xz > SHA256SUMS
+sha256sum -c SHA256SUMS
+```
+
+`sdcard.img.xz` と同じビルドの `SHA256SUMS` を自分の Windows PC にコピーします。PowerShell で圧縮ファイルの値を照合してください。CI のハッシュはその実行の記録であり、ローカル生成物とは異なる場合があります。
 
 ```powershell
 Get-FileHash .\sdcard.img.xz -Algorithm SHA256
@@ -50,4 +60,4 @@ LC_ALL=C python3 tools/check-image.py out/images/sdcard.img
 
 Buildroot 2026.02.3 の `raspberrypizero2w_64_defconfig` から派生し、AArch64、Bootlin glibc、bcm2711 カーネル設定、`broadcom/bcm2710-rpi-zero-2-w` を継承します。クロック変更はありません。設定と SD レイアウトは [external](external) にあります。ビルド済みイメージの検査はマウント不要です。
 
-CI は圧縮イメージ、圧縮前後の SHA256SUMS、パッケージ情報 packages.json、Git の revisions.txt を保存します。カーネルの固定コミットは packages.json の linux.downloads にあります。再配布前に `make -C out legal-info` の結果と、ファームウェア・ツールチェーンを含む各ライセンス、ソース提供義務を確認してください。
+CI は検査記録 inspection.txt、圧縮前後の SHA256SUMS、パッケージ情報 packages.json、Git の revisions.txt だけを 7 日間保存します。カーネルの固定コミットは packages.json の linux.downloads にあります。再配布前に `make -C out legal-info` の結果と、ファームウェア・ツールチェーンを含む各ライセンス、ソース提供義務を確認してください。
