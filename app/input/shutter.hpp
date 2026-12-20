@@ -11,14 +11,18 @@ public:
     using Time = std::chrono::steady_clock::time_point;
     explicit Shutter(std::chrono::milliseconds debounce) : debounce_(debounce) {}
 
-    bool update(Time now, bool pressed) {
+    bool update(Time now, bool pressed, bool enabled) {
+        // Latch inhibition even if the worker finishes during debounce.
+        if (pressed && !enabled) inhibited_ = true;
         if (pressed != candidate_) {
             candidate_ = pressed;
             changed_ = now;
         }
-        if (candidate_ == stable_ || now - changed_ < debounce_) return false;
+        if (now - changed_ < debounce_) return false;
+        if (!pressed) inhibited_ = false;
+        if (candidate_ == stable_) return false;
         stable_ = candidate_;
-        return stable_;
+        return stable_ && !inhibited_;
     }
 
 private:
@@ -26,6 +30,7 @@ private:
     Time changed_{};
     bool candidate_ = false;
     bool stable_ = false;
+    bool inhibited_ = false;
 };
 
 } // namespace kidscam

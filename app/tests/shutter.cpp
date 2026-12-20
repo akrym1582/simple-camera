@@ -13,12 +13,10 @@ static void check(bool ok, const char *message) {
 }
 
 int main() {
-    Shutter input(20ms);
-    Capture capture;
+    Capture capture(20ms);
     std::vector<Capture::Id> started;
     auto sample = [&](std::chrono::milliseconds t, bool pressed) {
-        if (!input.update(Shutter::Time{} + t, pressed)) return;
-        if (auto id = capture.press()) started.push_back(*id);
+        if (auto id = capture.sample(Shutter::Time{} + t, pressed)) started.push_back(*id);
     };
 
     sample(0ms, false);
@@ -51,6 +49,16 @@ int main() {
     sample(5150ms, true);
     check(started.size() == 2 && started.back() != first, "failed to rearm");
     check(!capture.complete(first) && capture.busy(), "stale completion accepted");
+    sample(5200ms, false);
+    sample(5220ms, false);
+    sample(5230ms, true);
     check(capture.complete(started.back()) && !capture.busy(), "worker still busy");
     check(!capture.complete(started.back()), "duplicate completion accepted");
+    sample(5250ms, true);
+    check(!capture.busy() && started.size() == 2, "busy press survived debounce");
+    sample(5260ms, false);
+    sample(5280ms, false);
+    sample(5290ms, true);
+    sample(5310ms, true);
+    check(capture.busy() && started.size() == 3, "stable release did not rearm");
 }

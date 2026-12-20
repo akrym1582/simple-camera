@@ -1,5 +1,6 @@
 #pragma once
 
+#include "../input/shutter.hpp"
 #include <cstdint>
 #include <optional>
 
@@ -11,8 +12,10 @@ class Capture {
 public:
     using Id = std::uint64_t;
 
-    std::optional<Id> press() {
-        if (active_) return std::nullopt;
+    explicit Capture(std::chrono::milliseconds debounce) : shutter_(debounce) {}
+
+    std::optional<Id> sample(Shutter::Time now, bool pressed) {
+        if (!shutter_.update(now, pressed, !busy())) return std::nullopt;
         active_ = ++last_;
         return active_;
     }
@@ -26,6 +29,7 @@ public:
     bool busy() const { return active_.has_value(); }
 
 private:
+    Shutter shutter_;
     Id last_ = 0;
     std::optional<Id> active_;
 };
