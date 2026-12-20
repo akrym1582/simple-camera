@@ -8,6 +8,7 @@ from pathlib import Path
 from tempfile import TemporaryDirectory
 
 import cadquery as cq
+import holder_review
 
 ROOT = Path(__file__).resolve().parent
 CAD = ROOT / "CAD"
@@ -65,6 +66,7 @@ def review():
 
     parts = read(CAD / "KidsCamera_T.step")
     assert len(parts) == 20
+    holder_review.check(parts)
     worst = max(abs(a.intersect(b).Volume()) for a, b in itertools.combinations(parts, 2))
     print("190 pairs, max overlap (mm³)", worst)
     assert worst < .001
