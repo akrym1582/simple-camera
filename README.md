@@ -13,9 +13,26 @@ ctest --test-dir build --output-on-failure
 build/kidscam bars.jpg
 ```
 
-## イメージの準備
+## 自分で作ったイメージを Windows で使う
 
-下記の Linux 手順で作成した `out/images/sdcard.img` を Raspberry Pi Imager のカスタムイメージで選択し、OS カスタマイズを適用せず、試験専用の microSD（2 GB 以上）に書き込みます。**書き込みは既存の写真を含むカードの内容を消します。** Windows が Linux 領域のフォーマットを提案してもキャンセルしてください。
+配布条件の確認が済むまで、Actions にはイメージを添付しません。下記の Linux 手順で生成・検査した後、次を実行します。
+
+```sh
+cd out/images
+xz -T2 -k sdcard.img
+xz -t sdcard.img.xz
+sha256sum sdcard.img sdcard.img.xz > SHA256SUMS
+sha256sum -c SHA256SUMS
+```
+
+`sdcard.img.xz` と同じビルドの `SHA256SUMS` を自分の Windows PC にコピーします。PowerShell で圧縮ファイルの値を照合してください。CI のハッシュはその実行の記録であり、ローカル生成物とは異なる場合があります。
+
+```powershell
+Get-FileHash .\sdcard.img.xz -Algorithm SHA256
+Get-Content .\SHA256SUMS
+```
+
+一致したら Raspberry Pi Imager のカスタムイメージで `sdcard.img.xz` を選択し、OS カスタマイズを適用せず、試験専用の microSD（2 GB 以上）に書き込みます。**書き込みは既存の写真を含むカードの内容を消します。** Windows が Linux 領域のフォーマットを提案してもキャンセルしてください。
 
 ## 実機での合格条件
 
@@ -54,7 +71,7 @@ LC_ALL=C python3 tools/check-image.py out/images/sdcard.img
 
 Buildroot 2026.02.3 の `raspberrypizero2w_64_defconfig` から派生し、AArch64、Bootlin glibc、bcm2711 カーネル設定、`broadcom/bcm2710-rpi-zero-2-w` を継承します。クロック変更はありません。設定と SD レイアウトは [external](external) にあります。ビルド済みイメージの検査はマウント不要です。
 
-CI の保存対象は検査記録、SHA256SUMS、packages.json、revisions.txt だけです。再配布前に `make -C out legal-info` の結果と、ファームウェア・ツールチェーンを含む各ライセンス、ソース提供義務を確認してください。
+CI は検査記録 inspection.txt、圧縮前後の SHA256SUMS、パッケージ情報 packages.json、Git の revisions.txt だけを 7 日間保存します。カーネルの固定コミットは packages.json の linux.downloads にあります。再配布前に `make -C out legal-info` の結果と、ファームウェア・ツールチェーンを含む各ライセンス、ソース提供義務を確認してください。
 
 ## UART から 1 枚撮る
 
