@@ -210,49 +210,81 @@ def publish_first(temp, active):
         raise Refused("Provisioning requires Windows or Linux.")
 
 
-def apply(command, boot, out):
+def validate_transition(previous, candidate):
+    """Reference contract. On the camera, previous must come from trusted storage."""
+    data = decode(candidate)
+    if previous is None:
+        require(data["generation"] == 1)
+    else:
+        current = decode(previous)
+        require(data["device"] == current["device"] and
+                data["generation"] == current["generation"] + 1 and
+                data["previous"] == digest(previous) and data["revoke_all"] and
+                data["key"] != current["key"] and data["ssid"] != current["ssid"],
+                "This is not the next setting for the selected device.")
+    return data
+
+
+def apply(command, boot, out, previous=None):
     active = boot / CONFIG
-    names = [p for p in boot.iterdir() if p.name.upper() == CONFIG]
-    require(len(names) <= 1 and (not names or names[0] == active))
-    pending = [p for p in boot.iterdir() if p.name.upper().startswith("KC-")]
-    old = read_small(active) if names else None
-    current = decode(old) if old else None
+    if previous is not None:
+        require(not os.path.lexists(previous / "handoff.pending"),
+                "Cannot rotate from an unfinished private backup.")
+    entries = list(boot.iterdir())
+    names = [p for p in entries if p.name.upper() == CONFIG]
+    pending = [p for p in entries if p.name.upper().startswith("KC-")]
+    if names:
+        # Any existing file is unconsumed. Never infer an installed generation
+        # from FAT or replace it, even if it looks like the supplied backup.
+        require(command == "resume" and names == [active] and not pending,
+                "Existing handoff. Do not overwrite it.")
+        data = private_copy(out)
+        require(encode(data) == read_small(active), "Different or damaged handoff.")
+        if previous is not None:
+            validate_transition(encode(private_copy(previous)), encode(data))
+        sync_directory(boot)
+        labels(out, data)
+        return
+
+    receipt = out / "handoff.pending"
+    prior = encode(private_copy(previous)) if previous is not None else None
     if command == "resume":
         data = private_copy(out)
         raw = encode(data)
-        if raw == old and not pending:
-            sync_directory(boot)
-            labels(out, data)
-            return
-        require(data["previous"] == (digest(old) if old else None))
-        if current:
-            require(data["device"] == current["device"] and
-                    data["generation"] == current["generation"] + 1)
-        # Only the matching private backup may recover an incomplete handoff.
-        temp = boot / ("KC-" + digest(raw) + ".TMP")
-        require(pending == [temp], "No matching pending operation.")
-        regular(temp)
-        labels(out, data)
-        write_new(temp, raw, resume=True)
+        validate_transition(prior, raw)
     else:
         require(not pending, "Pending operation. Use resume with the original private folder.")
-        require((command == "rotate") == bool(current), "Wrong operation for existing setup.")
-        data = fresh(old)
-        raw = encode(data)
-        temp = boot / ("KC-" + digest(raw) + ".TMP")
+        require((command == "rotate") == (prior is not None),
+                "Rotation requires the installed generation's private backup.")
+        raw = encode(fresh(prior))
+        data = validate_transition(prior, raw)
         out.mkdir(mode=0o700)
+        # Record intent before writing the backup. A completed backup alone
+        # must never be replayable after the camera removes the handoff.
+        write_new(receipt, digest(raw).encode("ascii"))
         write_new(out / "device.json", raw)
-        labels(out, data)
+        sync_directory(out)
         sync_directory(out.parent)
-        write_new(temp, raw)
+
+    temp = boot / ("KC-" + digest(raw) + ".TMP")
+    reserved = os.path.lexists(receipt)
+    if reserved:
+        require(read_small(receipt) == digest(raw).encode("ascii"))
+    if pending:
+        require(pending == [temp], "No matching pending operation.")
+        regular(temp)
+    else:
+        require(reserved, "No pending operation. Use label to reprint.")
+    labels(out, data)
+    write_new(temp, raw, resume=bool(pending))
     require(read_small(temp) == raw)
     sync_directory(boot)
-    if old:
-        require(read_small(active) == old)
-        os.replace(temp, active)
-    else:
-        require(not os.path.lexists(active), "Already provisioned.")
-        publish_first(temp, active)
+    # Hand recovery over to the matching FAT staging name before publication.
+    if reserved:
+        receipt.unlink()
+        sync_directory(out)
+    require(not os.path.lexists(active), "Already provisioned.")
+    publish_first(temp, active)
     sync_directory(boot)
     require(read_small(active) == raw)
 
@@ -267,6 +299,7 @@ def main(argv=None):
     parser.add_argument("command", choices=["provision", "rotate", "resume", "label"])
     parser.add_argument("--boot", type=Path)
     parser.add_argument("--out", required=True, type=Path)
+    parser.add_argument("--previous", type=Path, help="private folder of the installed generation")
     parser.add_argument("--mock", action="store_true", help="temporary fixture directory only")
     parser.add_argument("--show-qr", action="store_true")
     args = parser.parse_args(argv)
@@ -275,6 +308,8 @@ def main(argv=None):
         require(not any((p / ".git").is_file() or (p / ".git" / "HEAD").is_file()
                         for p in (out, *out.parents)),
                 "Keep private output outside Git.")
+        require(args.previous is None or args.command in ("rotate", "resume"),
+                "--previous is for rotation or its recovery only.")
         if args.command == "label":
             require(args.boot is None, "Label uses only the private folder.")
             labels(out, private_copy(out))
@@ -284,9 +319,15 @@ def main(argv=None):
             require(out != boot and boot not in out.parents and out not in boot.parents,
                     "Keep the private folder separate.")
             check_boot(boot, args.mock)
+            previous = local_path(args.previous) if args.previous is not None else None
+            if previous is not None:
+                require(previous != boot and boot not in previous.parents and
+                        previous not in boot.parents and previous != out and
+                        previous not in out.parents and out not in previous.parents,
+                        "Use separate private folders outside the boot volume.")
             with (boot / "KIDSCAM.VER").open("r+b") as marker:
                 lock_marker(marker)
-                apply(args.command, boot, out)
+                apply(args.command, boot, out, previous)
         if args.show_qr:
             import tkinter as tk
             window = tk.Tk()
