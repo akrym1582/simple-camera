@@ -1,0 +1,6 @@
+# Preserve exporter bytes, including STEP whitespace and line endings.
+*.step binary
+*.stl binary
+*.png binary
+*.py -text
+checks.txt -text
