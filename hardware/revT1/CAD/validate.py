@@ -2,7 +2,7 @@ import os
 from pathlib import Path
 os.chdir(Path(__file__).parent)
 import cadquery as cq, vtk, glob, itertools
-a=cq.importers.importStep('KidsCamera_T.step')
+a=cq.importers.importStep('KidsCamera_T1.step')
 sol=a.solids().vals()
 assert len(sol)==20 and all(s.isValid() for s in sol)
 with open("checks.txt","w") as f:

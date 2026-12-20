@@ -1,4 +1,4 @@
-"""Offline Rev T review. Run the original scripts only in a temporary directory."""
+"""Offline Rev T1 review. Run the original scripts only in a temporary directory."""
 import hashlib
 import itertools
 import shutil
@@ -45,7 +45,7 @@ def review():
             assert hashlib.sha256((ROOT / name).read_bytes()).hexdigest() == digest, name
         for name in ("Front", "Rear", "Door", "Frame", "Runner", "Gauge", "FitTest"):
             source = (CAD / f"{name}.stl" if name in ("Gauge", "FitTest")
-                      else ROOT / "Print" / f"T_{name}.stl")
+                      else ROOT / "Print" / f"T1_{name}.stl")
             assert source.read_bytes() == (work / f"{name}.stl").read_bytes(), name
         # STEP timestamps, assembly UUID and presentation order can vary.
         for generated in sorted(work.glob("*.step")):
@@ -64,17 +64,19 @@ def review():
             path = Path("Separate") / f"{name}.stl"
             assert (ROOT / path).read_bytes() == (work.parent / path).read_bytes(), name
 
-    parts = read(CAD / "KidsCamera_T.step")
+    parts = read(CAD / "KidsCamera_T1.step")
     assert len(parts) == 20
-    holder_review.check(parts)
+    wires = holder_review.check(parts)
+    for wire, exported in zip(wires.Solids(), read(CAD / "LeadStudy.step"), strict=True):
+        assert all(abs(x-y) < 1e-5 for x, y in zip(signature(wire), signature(exported)))
     worst = max(abs(a.intersect(b).Volume()) for a, b in itertools.combinations(parts, 2))
     print("190 pairs, max overlap (mm³)", worst)
     assert worst < .001
     # Indices follow camera.py assembly order. PlugSpace is outside the 20 parts.
     for i, j, mm in [(1, 8, .32), (1, 13, .42), (3, 4, 2.638),
-                     (5, 6, .75), (6, 7, .75),
-                     *((1, k, .20) for k in (5, 6, 7)),
-                     *((2, k, .18) for k in (5, 6, 7))]:
+                     (5, 6, 2.2), (6, 7, 2.2),
+                     *((1, k, .50) for k in (5, 6, 7)),
+                     *((2, k, .65) for k in (5, 6, 7))]:
         gap = parts[i].distance(parts[j])
         print("gap (mm)", i, j, round(gap, 4))
         assert abs(gap - mm) < .001
@@ -83,7 +85,7 @@ def review():
     print("KNOWN BLOCKER: plug vs rear (mm³)", overlaps[1])
     assert abs(overlaps[1] - 59.36) < .001
     assert all(v < .001 for i, v in enumerate(overlaps) if i != 1)
-    print("Rev T data checks complete. Not cleared for manufacture.")
+    print("Rev T1 data checks complete. Not cleared for manufacture.")
 
 
 if __name__ == "__main__":

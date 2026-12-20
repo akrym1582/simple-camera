@@ -1,4 +1,4 @@
-"""KidsCamera T. CadQuery 2.7.0; mm; +Z scene, +Y up. See plan for limits."""
+"""KidsCamera T1 mechanical study. CadQuery 2.7.0; mm; +Z scene, +Y up. See plan for limits."""
 import cadquery as cq,itertools,os
 from pathlib import Path
 os.chdir(Path(__file__).parent)
@@ -15,7 +15,7 @@ def drill(s,pts,z,r,d):
  for x,y in pts:s=s.cut(c(x,y,z,r,d))
  return s
 W,H,D=144,102,40
-BX=-52
+BX=-50
 CX,CY=10,5.5
 P=grid(15,-21.5,58,23);K=grid(CX,CY+6.25,21,12.5)
 T=grid(-12,8,129.6,89)
@@ -50,22 +50,26 @@ for x in [-68,-34,43]:
  b=b.union(box(x,-39.65,1.75,8,1.5,12.1,.35))
  ramp=cq.Workplane('YZ').polyline([(-39.1,13.6),(-41.95,13.6),(-41.95,14.95),(-40.2,18.35),(-39.1,18.35)]).close().extrude(8).translate((x-4,0,0))
  b=b.union(ramp)
-# Three independent BH-311-1A. Door opens to -Z, lead exits at +Y.
-cells=[BX-16.45,BX,BX+16.45]
-lid=box(BX,0,-2.5,59,78,2.5,4).edges('<Z').fillet(.7)
+# Three independent BH-311-1A. Door opens to -Z, lead exits at both ends.
+cells=[BX-19.6,BX,BX+19.6]
+BY=3.7
+lid=box(BX,0,-2.5,61,78,2.5,4).edges('<Z').fillet(.7)
 for y in (-14,14):lid=lid.cut(box(BX,y,-.5,51,25,1.2,3))
-for x in [-65,-39]:
+for x in [-57,-37.4]:
  b=b.union(box(x,40.65,-4.6,10,2.3,6.9,.55)).union(box(x,38.9,-4.6,10,4.7,1.6,.6))
 y=-35.7
 b=b.union(c(BX,y,1.8,4.68,7.2)).cut(c(BX,y,-1,1.75,11))
 lid=lid.cut(c(BX,y,-3,1.75,4))
-# Perimeter wall and rack floor, lead slots through floor at positive end.
-b=b.union(box(BX,0,1.75,54,65,16.55,2.1)).cut(box(BX,0,-1,49.8,60.6,17.8))
-b=b.cut(hexagon(BX,y,3.9,6,3.1).rotate((BX,y,0),(BX,y,1),30)).cut(box(BX+4,y,3.9,8,6,3.1)).cut(c(BX,y,-1,1.75,9.2))
+# T1: 18.4 clear per lane. Full-depth dividers. Keep the nut channel below.
+b=b.union(box(BX,BY,1.75,61.2,71.8,20.25,1.6))
 for x in cells:
- b=b.cut(box(x,28.35,-1,10,5.5,21,1.2))
- # pads at short ends over plastic holder walls
- for sign in [-1,1]:lid=lid.union(box(x,sign*28.25,-.2,12,1.65,1.42,.5))
+ b=b.cut(box(x,BY,-1,18.4,68.8,21.2))
+ for sign in (-1,1):
+  # End stop on the centre of the short face, cable exits off-axis.
+  b=b.union(box(x,BY+sign*32.2,2,5,4.8,18.5,.6))
+  b=b.cut(box(x+5.5,BY+sign*31.5,19,4.6,5.8,5,.65))
+  lid=lid.union(box(x,BY+sign*27,-.8,11,2,1.65,.5))
+b=b.cut(hexagon(BX,y,3.9,6,3.1).rotate((BX,y,0),(BX,y,1),30)).cut(box(BX+4,y,3.9,8,6,3.1)).cut(c(BX,y,-1,1.75,9.2))
 # Pads support the module stack between case halves. Opposing pilots enter H-frame.
 for x,y in P:
  b=b.union(c(x,y,1.8,2.6,10.8)).union(c(x,y,12.4,1.03,5.3))
@@ -165,12 +169,12 @@ for x in [CX-13.55,CX+13.55]:
  f=f.union(box(x,CY+6.25,27,1.4,5,11.6,.38))
 # Alternating side-entry hooks for two insulated bundles running along X.
 for y in [5,16]:
- for u,d in [(-20,1),(-14,-1),(-8,1)]:
+ for u,d in [(-17.2,1),(-12.6,-1),(-8,1)]:
   b=b.union(box(u,y+d*3.2,1.7,3.4,1.6,6.4,.5)).union(box(u,y+d*.9,6.5,3.4,6,1.6,.45))
 # Bounding boxes include installed cells. No wires in the static envelopes.
-holders=[box(x,0,1.4,15.7,57.7,15.2) for x in cells]
+holders=[box(x,BY,1.5,17.4,58,18) for x in cells]
 for x in cells:
- assert b.val().intersect(box(x,0,-10,15.7,57.7,26.60).val()).Volume()<1e-5
+ assert b.val().intersect(box(x,BY,-10,17.4,58,29.5).val()).Volume()<1e-5
 parts={}
 def add(n,s,col):parts[n]=(s,col)
 add('Front',f,'teal');add('Rear',b,'ivory');add('Door',lid,'teal')
@@ -183,7 +187,7 @@ add('LED',box(-.5,-8.7,11.1,3.5,2.8,1.9,.2),'orange')
 add('Buzzer',box(-4.5,-22.7,7.5,9.6,9.6,5.5,.35).cut(c(-4.5,-22.7,7,1.2,1.4)),'black')
 g=box(0,0,0,55,16,3,2)
 for x,d in zip([-22,-15,-8,0,9,20],[1.66,2.1,2.4,3.3,5.3,7.4]):g=g.cut(c(x,0,-1,d/2,6))
-trial=b.intersect(box(BX,0,-1,55,66,25))
+trial=b.intersect(box(BX,0,-6,64,85,31))
 # H frame clears GPIO socket and J3 tips
 frame=box(15,-22,19.25,58,2,2,.5)
 for x in [-14,44]:frame=frame.union(box(x,-21.5,19.25,2,23,2,.5))
@@ -209,9 +213,9 @@ for n,(s,col) in parts.items():
 for n,m in itertools.combinations(parts,2):
  v=parts[n][0].val().intersect(parts[m][0].val()).Volume()
  assert v<.0001,(n,m,v)
-a.export('KidsCamera_T.step')
+a.export('KidsCamera_T1.step')
 for n,s in [('Front',f),('Rear',b),('Frame',frame),('Runner',runner),('Door',lid),('Gauge',g),('FitTest',trial)]:
- flat=s.rotate((0,0,0),(1,0,0),180) if n in ('Front','FitTest') else s
+ flat=s.rotate((0,0,0),(1,0,0),180) if n in ('Front',) else s
  flat=flat.translate((0,0,-flat.val().BoundingBox().zmin))
  cq.exporters.export(flat,n+'.stl',tolerance=.025)
  if n not in ('Gauge','FitTest'):cq.exporters.export(s,n+'.step')
