@@ -56,6 +56,12 @@ def compare_parts(work):
     nets = {(n.get("ref"), int(n.get("pin"))): net.get("name")
             for net in sch.findall("nets/net") for n in net.findall("node")
             if n.get("ref") in {"J1", "J3", "J4", "J5", "J6", "D1", "BZ1", "U4", "R25"}}
+    u4 = {int(n.get("pin")): (n.get("pinfunction"), n.get("pintype"))
+          for n in sch.findall("nets/net/node[@ref='U4']")}
+    expected = [("VDD", "power_in"), ("PA6", "output"), ("PA7", "input"), ("PA1", "input"),
+                ("PA2", "input"), ("PA0", "bidirectional"), ("PA3", "output"), ("GND", "passive")]
+    require(u4 == {i: (f"{name}_{i}", direction)
+                   for i, (name, direction) in enumerate(expected, 1)}, "U4 pin functions and types")
     for ref, names in {
         "J1": "BAT MID GND", "J3": "USB GND SER UPDI", "J4": "VB KEY", "J6": "SHUT GND",
         "R25": "SER UPDI", "U4": "MCU TX MON KEY SAFE UPDI RUN GND",

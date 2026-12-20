@@ -14,6 +14,7 @@ ISR(PORTA_PORT_vect){ PORTA.INTFLAGS=KEY; }
 static uint8_t key(void){return VPORTA.IN & KEY;}
 static uint8_t safe(void){return VPORTA.IN & SAFE;}
 static void wait_for_key(void){
+    // 押したままの再起動を避けるため、いったんボタンが離れるまで待つ。
     while(key()) _delay_ms(10);
     cli();
     PORTA.PIN1CTRL=PORT_ISC_BOTHEDGES_gc;
@@ -49,6 +50,7 @@ static uint16_t readadc(uint8_t mux){
         while(!(ADC0.INTFLAGS & ADC_RESRDY_bm)){}
         uint16_t t=ADC0.RES;
         ADC0.INTFLAGS=ADC_RESRDY_bm;
+        // 入力切替直後の1回を捨て、残り8回の平均で読みのばらつきを抑える。
         if(i)s+=t;
     }
     return (s+4)/8;
@@ -57,11 +59,14 @@ static uint16_t vb,mid;
 static uint8_t sample(void){
     uint16_t r=readadc(ADC_MUXPOS_INTREF_gc);
     if(r<270||r>700)return 0;
+    // 10ビットADCで既知の内部基準を読み、電源電圧を mV で逆算する。
     vb=1024UL*REF_MV/r;
+    // R5 と R6 で中点電圧が半分になるため、1024 の代わりに 512 で割る。
     mid=(uint32_t)readadc(ADC_MUXPOS_AIN7_gc)*vb/512;
     return mid<vb && vb<3350;
 }
 static uint8_t enough(uint16_t total,uint16_t cell){
+    // 直列2本の片方だけ弱る場合もある。中点と総電圧との差から各セルを判定する（mV）。
     return vb>=total && mid>=cell && vb-mid>=cell;
 }
 int main(void){
@@ -79,13 +84,17 @@ int main(void){
         if(!key()||!safe())continue;
         VREF.CTRLB=VREF_ADC0REFEN_bm;
         ADC0.CTRLA=ADC_ENABLE_bm;
+        // 基準電圧とADCを有効にした直後は、測定前に安定を待つ（ms）。
         _delay_ms(12);
         if(!sample()||!enough(2350,1100)||!safe())continue;
         PORTA.OUTSET=RUN;
         uint16_t hold=0,low=0,tick=0;
+        // SAFE が下がるかループを抜けると、外側の先頭で RUN を下げて昇圧要求を取り消す。
         while(safe()){
+            // 長押しはループ回数で数える。10 ms の待ちに測定・送信の時間も加わる。
             if(key()){if(++hold>=1200)break;}else hold=0;
             if(!(tick++%40)){
+                // 測定異常や停止下限割れはすぐ停止。警告域だけなら連続25回で停止する。
                 if(!sample()||!enough(2120,970))break;
                 uint8_t warn=!enough(2260,1050);
                 if(warn){if(++low>=25)break;}else low=0;
