@@ -1,6 +1,7 @@
 #!/usr/bin/env python3
 """Inspect the final SD card without root privileges or loop mounts."""
 import hashlib
+import json
 import re
 import struct
 import subprocess
@@ -38,7 +39,7 @@ def check_boot(image):
     fat = f"{image}@@{MIB}"
     for name in ("bootcode.bin", "start.elf", "fixup.dat", "Image",
                  "bcm2710-rpi-zero-2-w.dtb", "overlays/disable-bt.dtbo",
-                 "overlays/disable-wifi.dtbo"):
+                 "overlays/disable-wifi.dtbo", "overlays/imx708.dtbo"):
         run("mdir", "-i", fat, "::/" + name)
     board = Path(__file__).resolve().parents[1] / "external/board/kidscam"
     require("dtoverlay=disable-wifi" in (board / "config.txt").read_text().splitlines(),
@@ -99,10 +100,25 @@ def check_ext4(image, folder, name, offset, size):
 
     require(re.search(r'Fast link dest: "(?:\.\.)?/bin/busybox"',
                       debug("stat /sbin/init")), "BusyBox init link")
-    for path in ("/bin/busybox", "/etc/init.d/S99kidscam"):
+    for path in ("/bin/busybox", "/etc/init.d/S99kidscam",
+                 "/etc/init.d/S10udevd", "/usr/bin/kidscam"):
         mode = re.search(r"Type: regular\s+Mode:\s+([0-7]+)", debug("stat " + path))
         require(mode and int(mode[1], 8) & 0o100, path)
     check_radio(debug, volume)
+    for path in ("/usr/lib/libcamera/ipa/ipa_rpi_vc4.so",
+                 "/usr/share/libcamera/ipa/rpi/vc4/imx708.json"):
+        require("Type: regular" in debug("stat " + path), path)
+        print("rootfs:", path)
+    tuning = json.loads(debug("cat /usr/share/libcamera/ipa/rpi/vc4/imx708.json"))
+    require(tuning["target"] == "bcm2835" and
+            any("rpi.af" in item for item in tuning["algorithms"]), "VC4 IMX708 AF")
+    program = folder / "kidscam"
+    debug(f"dump /usr/bin/kidscam {program}")
+    elf = program.read_bytes()
+    require(elf[:6] == b"\x7fELF\x02\x01" and elf[18:20] == b"\xb7\x00", "AArch64 ELF")
+    for library in ("libcamera.so", "libturbojpeg.so"):
+        require(library in run("readelf", "-d", program), library)
+    print("OK: experimental AArch64 kidscam, libcamera, turbojpeg, VC4 IPA, IMX708 tuning and overlay")
     init = debug("cat /etc/inittab")
     require("::sysinit:/bin/mount -a" in init and "::sysinit:/etc/init.d/rcS" in init,
             "inittab startup")
