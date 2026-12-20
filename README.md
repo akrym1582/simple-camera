@@ -4,6 +4,8 @@
 
 ## ホスト試験
 
+[模擬電源監視と人工ログの集計手順](docs/power-timing.md) もホスト試験に含みます。電池の閾値は未校正で、実機の遮断出力はありません。
+
 Ubuntu で cmake、g++、libturbojpeg0-dev、python3-pil を用意します。ホスト版はカラーバー専用です。
 
 ```sh
