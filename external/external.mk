@@ -1,1 +1,1 @@
-# Application packages will be added in PR 2.
+include $(sort $(wildcard $(BR2_EXTERNAL_KIDSCAM_PATH)/package/*/*.mk))

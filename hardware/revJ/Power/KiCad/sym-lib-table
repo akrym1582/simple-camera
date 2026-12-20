@@ -1,0 +1,2 @@
+(sym_lib_table
+ (version 7)(lib (name "KC")(type "KiCad")(uri "${KIPRJMOD}/KC.kicad_sym")(options "")(descr "P2 local symbols")))

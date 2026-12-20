@@ -13,9 +13,24 @@ concurrency:
   cancel-in-progress: true
 
 jobs:
-  image:
+  host-tests:
     runs-on: ubuntu-24.04
-    timeout-minutes: 150
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - run: |
+          sudo apt-get update
+          sudo apt-get install -y libturbojpeg0-dev python3-pil
+          cmake -S app -B build -DPython3_EXECUTABLE=/usr/bin/python3
+          cmake --build build
+          ctest --test-dir build --output-on-failure
+          build/kidscam bars.jpg
+          sha256sum bars.jpg
+
+  arm-image:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 210
     env:
       LC_ALL: C
     steps:
@@ -36,6 +51,9 @@ jobs:
         run: |
           set -o pipefail
           python3 tools/check-image.py out/images/sdcard.img 2>&1 | tee out/images/inspection.txt
+          for driver in VIDEO_IMX708 VIDEO_DW9807_VCM VIDEO_BCM2835_UNICAM_LEGACY VIDEO_ISP_BCM2835 DMABUF_HEAPS_CMA; do
+            grep -E "^CONFIG_${driver}=(y|m)$" out/build/linux-*/.config | tee -a out/images/inspection.txt
+          done
           make -s -C out show-info > out/images/packages.json
           python3 -m json.tool out/images/packages.json >/dev/null
           git rev-parse HEAD > out/images/revisions.txt
