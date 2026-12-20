@@ -56,3 +56,26 @@ with TemporaryDirectory() as tmp:
     print("temporary STEP, 10 sweeps, volume delta mm3",
           round(restored.Volume()-original.Volume(), 3))
     print("HOLD: pitch mismatch, open-lid retention, insulation and spring force")
+
+# Empty fixture only. Compare insulating transverse rods behind the plates.
+# They still need independent end capture. Do not drill the enclosure.
+lid = cq.importers.importStep(str(cad / "KidsCamera_M.step")).solids().vals()[2]
+for sign, z, centers in [(1, 2.7, [-44]), (-1, 2.4, [-51.86, -36.14])]:
+    start = (-62.1, sign*28.725, z)
+    rod = cq.Solid.makeCylinder(.6, 36.2, start, (1, 0, 0))
+    assert trial.intersect(rod).Volume() > 0
+    assert rod.distance(lid) > .4
+    # Open the bore through the fixture walls for an insertion path.
+    bore = cq.Solid.makeCylinder(.75, 40, (-64, start[1], z), (1, 0, 0))
+    trial = trial.cut(bore)
+    assert trial.isValid() and len(trial.Solids()) == 1
+    assert trial.distance(rod) > .14
+    for x in centers:
+        edge = 3.7 if sign == 1 else 3.2
+        plate = box(x, sign*29.05, 23.01 if sign == 1 else 11.20, .5, edge, edge+11.99)
+        assert plate.distance(rod) > 0
+        # An axial withdrawal of 1 mm meets the rod even with the lid off.
+        assert plate.translate((0, 0, -1)).intersect(rod).Volume() > .001
+        print("Rod at", x, "lid / plate gaps mm", round(rod.distance(lid), 3),
+              round(rod.distance(plate), 3))
+print("HOLD: loose rod ends, wall strength and tolerances unresolved")

@@ -46,4 +46,20 @@ overlap = plug.val().intersect(rear).Volume()
 assert abs(overlap - 56.392) < .001
 assert all(plug.val().intersect(shape).Volume() < .0001
            for shape in parts + blocks if shape is not rear)
-print("HOLD: closed rear intersects J3 plug mm3", round(overlap, 3))
+print("FORBIDDEN: closed rear with service plug mm3", round(overlap, 3))
+
+# Normal state has no service lead. Probe the four exposed ends on the STEP,
+# then bound a separate WR-PHD header using independent worst dimensions.
+for i in range(4):
+    assert pcb.isInside((14.3-2.54*i, -8.15, 4.46))
+for label, width, thickness, height in [
+    ("CAD", 10.16, 2.54, 8.55),
+    ("61300411121 nominal", 10.16, 2.54, 11.54-3),
+    ("61300411121 bound", 10.51, 2.69, 11.74-2.80)
+]:
+    # Solid bounding prism from the component face back toward the hatch.
+    envelope = cq.Workplane().box(width, thickness, height).translate(
+        (11.49, -8.15, 13-height/2)).val()
+    for shape in [rear, parts[2], *blocks]:
+        assert envelope.intersect(shape).Volume() < .0001
+    print("Unplugged J3", label, "rear clearance mm", round(envelope.distance(rear), 3))
