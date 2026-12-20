@@ -14,4 +14,4 @@ jobs:
         with:
           python-version: "3.12"
       - run: python -m pip install -r gateway/requirements.txt
-      - run: python -m unittest -v gateway.test_mock
+      - run: python -m unittest -v gateway.test_mock gateway.test_radio

@@ -1,5 +1,6 @@
 #!/usr/bin/env python3
 """Inspect the final SD card without root privileges or loop mounts."""
+import hashlib
 import re
 import struct
 import subprocess
@@ -40,11 +41,46 @@ def check_boot(image):
                  "overlays/disable-wifi.dtbo"):
         run("mdir", "-i", fat, "::/" + name)
     board = Path(__file__).resolve().parents[1] / "external/board/kidscam"
+    require("dtoverlay=disable-wifi" in (board / "config.txt").read_text().splitlines(),
+            "Wi-Fi must remain disabled")
     files = run("mdir", "-b", "-i", fat, "::/").splitlines()
     require(not any(line.upper().endswith("/KIDSCAM.JSON") or
                     "/KC-" in line.upper() for line in files), "unexpected setup data")
     for name in ("KIDSCAM.VER", "config.txt", "cmdline.txt"):
         require(run("mtype", "-i", fat, "::/" + name) == (board / name).read_text(), name)
+
+
+def check_radio(debug, volume):
+    versions = re.findall(r"/([0-9][a-zA-Z0-9._+-]*)//$", debug("ls -p /lib/modules"), re.M)
+    require(len(versions) == 1, "kernel module version")
+    for module in ("net/wireless/cfg80211",
+                   "drivers/net/wireless/broadcom/brcm80211/brcmfmac/brcmfmac"):
+        path = f"/lib/modules/{versions[0]}/kernel/{module}.ko.xz"
+        require("Type: regular" in debug("stat " + path), path)
+    firmware = "/lib/firmware/"
+    manifest = Path(__file__).with_name("zero2w-firmware.sha256")
+    for line in manifest.read_text().splitlines():
+        expected, name = line.split()
+        path = firmware + name
+        require("Type: regular" in debug("stat " + path), path)
+        data = subprocess.check_output(["debugfs", "-R", "cat " + path, volume])
+        require(hashlib.sha256(data).hexdigest() == expected, path)
+    # bcm2710-rpi-zero-2-w DT compatible, including both SDIO revisions.
+    for chip, target, extensions in (
+            ("43430", "43436s", ("bin", "txt")),
+            ("43430b0", "43436", ("bin", "txt", "clm_blob"))):
+        for ext in extensions:
+            link = f"brcmfmac{chip}-sdio.raspberrypi,model-zero-2-w.{ext}"
+            dest = f"brcmfmac{target}-sdio.{ext}"
+            require(f'Fast link dest: "{dest}"' in debug("stat " + firmware + "brcm/" + link), link)
+    require('Fast link dest: "../cypress/cyfmac43430-sdio.clm_blob"' in
+            debug("stat /lib/firmware/brcm/brcmfmac43430-sdio.clm_blob"), "43430 CLM")
+    for path in ("/usr/sbin/hostapd", "/etc/hostapd.conf", "/etc/hostapd/hostapd.conf",
+                 "/usr/sbin/dnsmasq", "/etc/kidscam/device.json", "/usr/bin/flask"):
+        require("Inode:" not in debug("stat " + path), "unexpected AP software or settings")
+    interfaces = debug("cat /etc/network/interfaces")
+    require("auto lo" in interfaces and "wlan" not in interfaces, "automatic wireless setup")
+    print("OK: Zero 2 W SDIO firmware links, firmware and regulatory file hashes, AP disabled")
 
 
 def check_ext4(image, folder, name, offset, size):
@@ -66,6 +102,7 @@ def check_ext4(image, folder, name, offset, size):
     for path in ("/bin/busybox", "/etc/init.d/S99kidscam"):
         mode = re.search(r"Type: regular\s+Mode:\s+([0-7]+)", debug("stat " + path))
         require(mode and int(mode[1], 8) & 0o100, path)
+    check_radio(debug, volume)
     init = debug("cat /etc/inittab")
     require("::sysinit:/bin/mount -a" in init and "::sysinit:/etc/init.d/rcS" in init,
             "inittab startup")

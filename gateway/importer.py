@@ -23,7 +23,7 @@ def trusted_read(path):
     return pc.read_small(path)
 
 
-def install(root, revoke):
+def install(root, revoke, on_applied=None):
     root = pc.local_path(root)
     pc.require(Path(tempfile.gettempdir()).resolve() in root.parents)
     boot = pc.local_path(root / "boot")
@@ -65,4 +65,6 @@ def install(root, revoke):
         pc.sync_directory(boot)
         receipt.unlink()
         pc.sync_directory(store)
+    if on_applied is not None:
+        on_applied(raw, generation)
     return generation
