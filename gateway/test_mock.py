@@ -19,7 +19,7 @@ THUMB = LIST + "/sample/thumb"
 EXPORT = "/api/export"
 
 
-class GatewayTests(unittest.TestCase):
+class Fixture(unittest.TestCase):
     def setUp(self):
         folder = tempfile.TemporaryDirectory()
         self.addCleanup(folder.cleanup)
@@ -48,6 +48,8 @@ class GatewayTests(unittest.TestCase):
         self.assertFalse(self.camera.enabled)
         self.assertEqual(self.camera.shutter(self.ms), "captured")
 
+
+class GatewayTests(Fixture):
     def test_bad_input(self):
         self.closed()
         for raw in (b"bad", b"{}", b"x" * 4097, pc.encode(pc.fresh(pc.encode(pc.fresh(None))))):

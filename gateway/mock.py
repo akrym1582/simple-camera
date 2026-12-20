@@ -21,7 +21,8 @@ class Pending:
 
 
 class Camera:
-    def __init__(self, root, clock_ms):
+    def __init__(self, root, clock_ms, *, radio=None):
+        self.radio = radio
         self.root = root
         self.now = clock_ms
         self.lock = RLock()
@@ -40,12 +41,17 @@ class Camera:
         with self.lock:
             self.enabled = False
             self.app = None
+            if self.radio is not None:
+                self.radio.stop()
             try:
                 key = secrets.token_bytes(32)
-                install(self.root, self.revoke)
-                self.app = make_app(self, key)
+                app = make_app(self, key)
+                install(self.root, self.revoke, self.radio.apply if self.radio is not None else None)
+                self.app = app
             except Exception:
                 # Never forward parser errors or private paths to a client/log.
+                if self.radio is not None:
+                    self.radio.stop()
                 self.revoke(None)
                 return False
             self.enabled = True
@@ -92,6 +98,8 @@ def make_app(camera, key):
             return secrets.token_urlsafe(32)
         except OSError:
             camera.enabled = False
+            if camera.radio is not None:
+                camera.radio.stop()
             camera.revoke(None)
             abort(503)
 

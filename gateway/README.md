@@ -4,7 +4,7 @@ Linux と Python 3.12 用。リポジトリ直下から仮想環境で実行し�
 
 ```sh
 python -m pip install -r gateway/requirements.txt
-python -m unittest -v gateway.test_mock
+python -m unittest -v gateway.test_mock gateway.test_radio
 ```
 
 試験は一時ディレクトリ内の模擬起動領域と保管領域、単調時計の代わりのミリ秒値、模擬ボタン、Flask のプロセス内クライアントを使います。サーバーは起動しません。実カードや実写真を指定する入口はありません。撮影は件数の記録だけで、通信の準備中・失敗時にも受け付けます。enabled は模擬サービスの受付状態です。
@@ -26,3 +26,12 @@ python -m unittest -v gateway.test_mock
 - GET /api/photos、GET /api/photos/sample/file、GET /api/photos/sample/thumb、POST /api/export は認可後だけ利用できます。export の入力は `{"ids":["sample"]}` のみです。静的ファイル配信は無効で応答は no-store です。JPEG は単色の固定画像です。
 
 保留時間、長押し時間、再受付間隔と登録期限はホスト試験の値です。実 AP、実ボタン、TLS、永続登録、実写真の配信、ARM への組込みは未実装です。
+
+## 無線設定の模擬試験
+
+実機の Wi-Fi は引き続き `dtoverlay=disable-wifi` で無効です。イメージに AP の起動スクリプト、Python の模擬サーバーや生成設定を追加しません。登録と端末認証の本体検証が済むまで無線は有効化しません。
+
+- `Camera` に `FakeRadio` を指定した試験でだけ、取込みと清掃に成功した世代の設定からメモリ内に hostapd と dnsmasq 向けの設定を生成します。制御文字や不正な鍵を拒否し、模擬読戻し後に全項目の一致を要求します。設定文字列には秘密があるためログや成果物に残さないでください。
+- wlan0、JP、2.4 GHz のチャネル 6、WPA2-PSK、CCMP、WPS 無効、最大 1 台を指定します。192.168.4.1/24 に対し DHCP は .2 の 1 件だけです。DNS サービスとデフォルトルート・DNS の配布を止め、ブリッジや IPv4/IPv6 転送が有効または不明なら受付を拒否します。
+- デバイス不在、AP 非対応、設定不備、乱数失敗、アドレス・DHCP・AP・起動確認の異常で模擬サービスを停止します。実ネットワーク操作、デーモンによる構文検査、実機の障害検知・停止、電波や接続試験は行いません。
+- Buildroot の固定パッケージから Wi-Fi 用ファームウェアと規制 DB・署名を導入します。`tools/check-image.py` は最終 ext4 内の Zero 2 W 向け SDIO リンクと参照先、規制ファイルを照合します。パッケージ更新時は `tools/zero2w-firmware.sha256` とリンク先を再確認してください。ファイル照合だけでは実カーネルの署名受理や国内規制の適用は確認できません。ファームウェアの再配布条件は未確認です。
