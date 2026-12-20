@@ -1,0 +1,6 @@
+build,hardware,light,run,first_frame_ms,ready_ms,first_saved_ms,ap_ready_ms
+synthetic,mock,bright,1,100,200,300,40
+synthetic,mock,bright,2,120,220,340,70
+synthetic,mock,bright,3,130,230,,50
+synthetic,mock,bright,4,,,,
+synthetic,mock,dim,1,140,260,400,

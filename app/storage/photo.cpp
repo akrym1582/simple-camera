@@ -140,6 +140,7 @@ PublishedPhoto savePhoto(const std::filesystem::path &directory,
         if (renameat2(folder.fd, temporary.name.c_str(), folder.fd, target.c_str(),
                       RENAME_NOREPLACE) == 0) {
             temporary.name.clear();
+            // 名前の変更を記録するのは親ディレクトリ。ここで失敗しても確定した写真は削除しない。
             if (int error = syncFile(folder.fd))
                 photo.syncError = std::error_code(error, std::generic_category());
             return photo;

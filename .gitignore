@@ -69,3 +69,13 @@ Testing/
 
 /out/
 !/external/board/kidscam/overlay/etc/init.d/
+
+# Camera provisioning material is private, including test output.
+__pycache__/
+[Kk][Ii][Dd][Ss][Cc][Aa][Mm].[Jj][Ss][Oo][Nn]
+KC-*.TMP
+device.json
+wifi-qr.png
+camera-qr.png
+camera-label.pdf
+handoff.pending
