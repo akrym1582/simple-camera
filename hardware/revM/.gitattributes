@@ -1,0 +1,2 @@
+*.step binary
+CAD/validate.py -text -whitespace
