@@ -1,0 +1,7 @@
+start_file=start.elf
+fixup_file=fixup.dat
+arm_64bit=1
+kernel=Image
+enable_uart=1
+dtoverlay=disable-bt
+dtoverlay=disable-wifi
