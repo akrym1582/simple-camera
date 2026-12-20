@@ -1,12 +1,14 @@
 #pragma once
 
 #include "capture.hpp"
+#include "power.hpp"
 
 namespace kidscam {
 
 // Intent only. The controller never calls a device, network or OS API.
 enum class Action {
     SleepSensor, WakeSensor, TakeFrame, SaveFrame, SavedTone,
+    BatteryWarning, BlockCapture, ResumeCapture,
     StopAccepting, DrainTransfers, CancelTransfers, StopAccessPoint,
     SyncPhotos, UnmountPhotos, RequestHalt
 };
@@ -37,8 +39,12 @@ public:
     using Time = Shutter::Time;
     using Id = Capture::Id;
     // Construct when the camera is ready. Access point readiness is independent.
-    Controls(Output &output, const Clock &clock, std::chrono::milliseconds debounce)
-        : out_(output), clock_(clock), capture_(debounce), lastUse_(clock.now()) {}
+    Controls(Output &output, const Clock &clock, std::chrono::milliseconds debounce,
+             Cells cells = Cells::Eneloop, std::optional<SimulatedLimits> limits = {})
+        : out_(output), clock_(clock), capture_(debounce), lastUse_(clock.now()), monitor_(cells, limits) {}
+
+    void battery(std::optional<int> count);
+    const PowerMonitor &power() const { return monitor_; }
 
     // Periodic monotonic samples. Power is a logical, debounced button level.
     void sample(bool shutter, bool power);
@@ -68,6 +74,7 @@ private:
     Id current_ = 0;
     Phase phase_ = Phase::Ready;
     Time lastUse_;
+    PowerMonitor monitor_;
     bool powerArmed_ = false;
     std::optional<Time> heldSince_;
     bool transferring_ = false;

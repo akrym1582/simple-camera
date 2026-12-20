@@ -25,6 +25,8 @@ else()
   target_sources(kidscam PRIVATE bars.cpp)
   if(BUILD_TESTING)
     find_package(Python3 REQUIRED COMPONENTS Interpreter)
+    add_test(NAME timing COMMAND ${Python3_EXECUTABLE}
+      ${CMAKE_CURRENT_SOURCE_DIR}/../tools/test_timing.py)
     add_test(NAME round_trip COMMAND ${Python3_EXECUTABLE}
       ${CMAKE_CURRENT_SOURCE_DIR}/tests/check.py $<TARGET_FILE:kidscam>)
     add_camera_cli(fault_cli bars.cpp tests/storage_faults.cpp)

@@ -3,6 +3,23 @@
 namespace kidscam {
 using namespace std::chrono_literals;
 
+void Controls::battery(std::optional<int> count) {
+    const auto before = monitor_.level();
+    monitor_.sample(count);
+    const auto after = monitor_.level();
+    if (after == before) return;
+    if (stopping()) {
+        if (after == Level::Shutdown && shutdown_ == Action::DrainTransfers)
+            request(Action::CancelTransfers);
+        return;
+    }
+    // A step drop must still announce warning and inhibition in order.
+    if (before == Level::Normal) out_.emit(Action::BatteryWarning);
+    if (before < Level::Blocked && monitor_.blocked()) out_.emit(Action::BlockCapture);
+    if (before == Level::Blocked && !monitor_.blocked()) out_.emit(Action::ResumeCapture);
+    if (after == Level::Shutdown) stop();
+}
+
 void Controls::sample(bool shutter, bool power) {
     const auto now = clock_.now();
     if (stopping()) {
@@ -24,7 +41,7 @@ void Controls::sample(bool shutter, bool power) {
     }
 
     if (now - lastUse_ >= 180s) return stop();
-    if (auto id = capture_.sample(now, shutter)) {
+    if (auto id = capture_.sample(now, shutter, !monitor_.blocked())) {
         current_ = *id;
         lastUse_ = now;
         warning_ = Warning::None;
@@ -102,7 +119,8 @@ void Controls::stop() {
 
 void Controls::drain() {
     drainStarted_ = clock_.now();
-    request(transferring_ ? Action::DrainTransfers : Action::StopAccessPoint);
+    if (!transferring_) request(Action::StopAccessPoint);
+    else request(monitor_.level() == Level::Shutdown ? Action::CancelTransfers : Action::DrainTransfers);
 }
 
 void Controls::shutdownStepDone(Action step, bool success) {
@@ -127,6 +145,9 @@ Lamp Controls::lamp() const {
     if (warning_ != Warning::None)
         return {Color::Red, static_cast<unsigned>(warning_)};
     if (stopping()) return {Color::Off, 0};
+    if (monitor_.blocked()) return {Color::Red, 7};
+    if (monitor_.level() == Level::Warning) return {Color::Red, 6};
+    if (monitor_.invalid()) return {Color::Red, 8};
     if (transferring_) return {Color::Blue, 2};
     if (phase_ == Phase::Standby) return {Color::Green, 1};
     if (phase_ == Phase::Waking) return {Color::Green, 2};

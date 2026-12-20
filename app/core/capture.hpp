@@ -14,8 +14,8 @@ public:
 
     explicit Capture(std::chrono::milliseconds debounce) : shutter_(debounce) {}
 
-    std::optional<Id> sample(Shutter::Time now, bool pressed) {
-        if (!shutter_.update(now, pressed, !busy())) return std::nullopt;
+    std::optional<Id> sample(Shutter::Time now, bool pressed, bool accepting = true) {
+        if (!shutter_.update(now, pressed, accepting && !busy())) return std::nullopt;
         active_ = ++last_;
         return active_;
     }
