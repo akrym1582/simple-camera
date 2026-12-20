@@ -38,6 +38,8 @@ Get-Content .\SHA256SUMS
 
 ## 筐体の設計資料
 
+[Rev M と P2.6 の発注前確認](hardware/p26/)（EXPERIMENTAL・発注保留）。以下の Rev E は履歴です。
+
 [Rev E の組立図・STEP・印刷用 STL・検査手順](hardware/revE/README.md) を参照してください。液晶を使わず、本体を貫通するファインダーで構図を決める試作です。電源基板と単3形電池ホルダーの形状は仮です。
 
 ## PC 用セットアップ
