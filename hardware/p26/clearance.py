@@ -37,3 +37,13 @@ for ref, u, v, w, h, depth, proxy in [
     blocks.append(block)
     print(ref, "rear clearance mm", round(block.distance(rear), 3))
 print("LED to lens mm", round(blocks[2].distance(parts[15]), 3))
+
+# Reconstruct the original J3 connector space, including four pin holes.
+plug = cq.Workplane().box(10.6, 2.8, 32).translate((11.49, -8.15, -5.56))
+for i in range(4):
+    plug = plug.cut(cq.Workplane().box(.85, .85, 6.5).translate((14.3-2.54*i, -8.15, 7.61)))
+overlap = plug.val().intersect(rear).Volume()
+assert abs(overlap - 56.392) < .001
+assert all(plug.val().intersect(shape).Volume() < .0001
+           for shape in parts + blocks if shape is not rear)
+print("HOLD: closed rear intersects J3 plug mm3", round(overlap, 3))
