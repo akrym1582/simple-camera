@@ -1,39 +1,17 @@
 #include "camera.hpp"
-#include <cstdlib>
+#include "storage/photo.hpp"
 #include <filesystem>
-#include <unistd.h>
 #include <iostream>
+#include <string_view>
 #include <stdexcept>
-#include <system_error>
 #include <turbojpeg.h>
 
-// Publish with link(2) only after a successful close. A concurrent creator
-// wins without being overwritten. This does not promise power-loss durability.
-static void save(const std::filesystem::path &path, const unsigned char *data, size_t size) {
-    auto temporary = (path.parent_path() / ".kidscam-XXXXXX").string();
-    int fd = mkstemp(temporary.data());
-    if (fd < 0) throw std::system_error(errno, std::generic_category(), "mkstemp");
-    int error = 0;
-    while (size) {
-        auto n = write(fd, data, size);
-        if (n < 0 && errno == EINTR) continue;
-        if (n <= 0) {
-            error = n < 0 ? errno : EIO;
-            break;
-        }
-        data += n;
-        size -= n;
-    }
-    if (close(fd) && !error) error = errno;
-    if (!error && link(temporary.c_str(), path.c_str())) error = errno;
-    if (unlink(temporary.c_str()))
-        std::cerr << "could not remove " << temporary << '\n';
-    if (error) throw std::system_error(error, std::generic_category(), path.string());
-}
-
 int main(int argc, char **argv) try {
-    if (argc != 2) {
-        std::cerr << "usage: kidscam NEW.jpg\n";
+    const bool automatic = argc == 3 && std::string_view(argv[1]) == "--auto" && *argv[2];
+    const bool named = argc == 2 && std::string_view(argv[1]) != "--auto" &&
+                       !std::filesystem::path(argv[1]).filename().empty();
+    if (!automatic && !named) {
+        std::cerr << "usage: kidscam NEW.jpg | kidscam --auto DIRECTORY\n";
         return 2;
     }
     // この式の後で一時的なカメラは破棄される。戻り値の画素は frame が保持する。
@@ -49,8 +27,19 @@ int main(int argc, char **argv) try {
     // 圧縮が成功しても、保存先の容量不足や同名ファイルがあれば失敗する。成功表示は保存後に行う。
     if (result) throw std::runtime_error(tjGetErrorStr2(encoder.get()));
 
-    save(argv[1], data, size);
-    std::cout << "JPEG " << width << 'x' << height << " bytes=" << size << '\n';
+    std::filesystem::path path(argv[automatic ? 2 : 1]);
+    auto directory = automatic ? path : path.parent_path();
+    auto photo = kidscam::savePhoto(directory.empty() ? "." : directory,
+                                    automatic ? std::filesystem::path{} : path.filename(),
+                                    {data, size});
+    // 名前はすでに確定済み。親ディレクトリの同期失敗は再撮影で重複しないよう区別する。
+    if (photo.syncError) {
+        std::cerr << "kidscam: published " << photo.path
+                  << " but directory sync failed (durability unknown, do not retry): "
+                  << photo.syncError.message() << '\n';
+        return 3;
+    }
+    std::cout << photo.path << " JPEG " << width << 'x' << height << " bytes=" << size << '\n';
     return 0;
 } catch (const std::exception &e) {
     std::cerr << "kidscam: " << e.what() << '\n';

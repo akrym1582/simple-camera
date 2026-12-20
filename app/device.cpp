@@ -62,7 +62,8 @@ class Session {
 public:
     explicit Session(Camera &cam) : camera(cam) {
         ControlList controlsIn(camera.controls());
-        controlsIn.set(controls::AfMode, controls::AfModeContinuous);
+        if (camera.controls().count(&controls::AfMode))
+            controlsIn.set(controls::AfMode, controls::AfModeContinuous);
         if (camera.start(&controlsIn)) throw Error("camera start failed");
         camera.requestCompleted.connect(this, &Session::done);
     }
@@ -124,7 +125,7 @@ Frame run(Camera &camera, bool still) {
     for (auto &r : requests) session.queue(r.get());
     Settle gate;
     for (;;) {
-        Request *r = session.next(start + seconds(15));
+        Request *r = session.next(start + Settle::frameLimit);
         auto buffer = r->findBuffer(stream.stream());
         if (!buffer) throw Error("missing frame");
         if (buffer->metadata().status == FrameMetadata::FrameSuccess) {
@@ -136,10 +137,15 @@ Frame run(Camera &camera, bool still) {
                              md.get(controls::AnalogueGain).value_or(0);
             Sample sample{af == controls::AfStateFocused, exposure,
                           gains ? (*gains)[0] : 0, gains ? (*gains)[1] : 0};
-            auto ms = duration_cast<milliseconds>(steady_clock::now() - start).count();
+            auto elapsed = steady_clock::now() - start;
+            auto ms = duration_cast<milliseconds>(elapsed).count();
             std::cerr << "ms=" << ms << " af=" << af << " exposure_us_x_gain=" << exposure
                       << " red=" << sample.red << " blue=" << sample.blue << '\n';
-            if (gate.ready(sample)) {
+            const auto decision = gate.observe(sample, elapsed);
+            if (decision == Settle::Decision::Timeout) throw Error("frame timeout");
+            if (decision == Settle::Decision::FocusWarning)
+                std::cerr << "warning: AF deadline reached without stable focus\n";
+            if (decision != Settle::Decision::Wait) {
                 std::cerr << "stable_ms=" << ms << '\n';
                 return still ? copyRGB(*buffer, stream.stride) : Frame{};
             }
@@ -166,7 +172,7 @@ struct Device final : ICamera {
             if (model == "imx708" || model == "IMX708") selected = cam;
         }
         if (!selected) throw Error("IMX708 not detected; check CSI, drivers and libcamera log");
-        if (!selected->controls().count(&controls::AfMode)) throw Error("AF missing; check VCM");
+        if (!selected->controls().count(&controls::AfMode)) std::cerr << "warning: AF missing; check VCM\n";
         if (selected->acquire()) throw Error("camera busy");
         // 途中で撮影に失敗しても、カメラを使用中のまま残さない。
         struct Release {
