@@ -1,0 +1,57 @@
+name: KidsCamera SD image
+on:
+  pull_request:
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: image-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  image:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 150
+    env:
+      LC_ALL: C
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          submodules: recursive
+          persist-credentials: false
+      - name: Install build and inspection tools
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y build-essential bc bison cpio file flex libssl-dev rsync unzip wget xz-utils mtools e2fsprogs
+      - name: Build from a clean output directory
+        run: |
+          test ! -e out
+          make -C third_party/buildroot O="$PWD/out" BR2_EXTERNAL="$PWD/external" kidscam_defconfig
+          make -C out
+      - name: Inspect final image and collect versions
+        run: |
+          set -o pipefail
+          python3 tools/check-image.py out/images/sdcard.img 2>&1 | tee out/images/inspection.txt
+          make -s -C out show-info > out/images/packages.json
+          python3 -m json.tool out/images/packages.json >/dev/null
+          git rev-parse HEAD > out/images/revisions.txt
+          git submodule status >> out/images/revisions.txt
+          cd out/images
+          xz -T2 -k sdcard.img
+          sha256sum sdcard.img sdcard.img.xz > SHA256SUMS
+          xz -t sdcard.img.xz
+          sha256sum -c SHA256SUMS | tee -a inspection.txt
+      - uses: actions/upload-artifact@v4
+        with:
+          name: experimental-inspection-${{ github.sha }}
+          compression-level: 0
+          retention-days: 7
+          path: |
+            out/images/inspection.txt
+            out/images/SHA256SUMS
+            out/images/packages.json
+            out/images/revisions.txt

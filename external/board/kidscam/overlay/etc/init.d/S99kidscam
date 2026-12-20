@@ -1,0 +1,15 @@
+#!/bin/sh
+[ "$1" = start ] || exit 0
+
+if awk '
+    $2 == "/" && $3 == "ext4" && $4 ~ /^ro,/ { root = 1 }
+    $2 == "/run" && $3 == "tmpfs" { run = 1 }
+    $2 == "/tmp" && $3 == "tmpfs" { tmp = 1 }
+    $1 == "/dev/mmcblk0p3" && $2 == "/photos" && $3 == "ext4" && $4 ~ /^rw,/ { photos = 1 }
+    END { exit !(root && run && tmp && photos) }
+' /proc/mounts; then
+    echo 'KIDSCAM_BOOT_OK' >/dev/console
+else
+    echo 'KIDSCAM_MOUNT_ERROR' >/dev/console
+    exit 1
+fi
