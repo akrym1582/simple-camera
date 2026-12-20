@@ -23,6 +23,7 @@ int main() {
     sample(1ms, true);
     sample(5ms, false);
     sample(8ms, true);
+    // 最後に押し直した 8 ms からまだ 19 ms。次の 28 ms が受付境界になる。
     sample(27ms, true);
     check(started.empty(), "contact bounce started a capture");
     sample(28ms, true);
