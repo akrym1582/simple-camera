@@ -1,5 +1,6 @@
 #!/usr/bin/env python3
 """Inspect the final SD card without root privileges or loop mounts."""
+import json
 import re
 import struct
 import subprocess
@@ -67,6 +68,10 @@ def check_ext4(image, folder, name, offset, size):
     for path in ("/usr/lib/libcamera/ipa/ipa_rpi_vc4.so",
                  "/usr/share/libcamera/ipa/rpi/vc4/imx708.json"):
         require("Type: regular" in debug("stat " + path), path)
+        print("rootfs:", path)
+    tuning = json.loads(debug("cat /usr/share/libcamera/ipa/rpi/vc4/imx708.json"))
+    require(tuning["target"] == "bcm2835" and
+            any("rpi.af" in item for item in tuning["algorithms"]), "VC4 IMX708 AF")
     program = folder / "kidscam"
     debug(f"dump /usr/bin/kidscam {program}")
     elf = program.read_bytes()
