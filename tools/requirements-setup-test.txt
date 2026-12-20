@@ -1,0 +1,2 @@
+-r requirements-setup.txt
+zxing-cpp==3.0.0
