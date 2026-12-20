@@ -25,9 +25,9 @@ def volume(path):
     return stats.GetVolume() / 1000  # mm³ → cm³
 
 
-def interfaces(work):
+def interfaces(work, assembly="KidsCamera_K.step"):
     # Assembly order follows CAD/camera.py. All dimensions are in mm.
-    solids = cq.importers.importStep(str(work / "KidsCamera_K.step")).solids().vals()
+    solids = cq.importers.importStep(str(work / assembly)).solids().vals()
     rear, pi, cradle, board, led, lens = [solids[i] for i in (1, 3, 5, 8, 11, 15)]
     with ZipFile(J / "Power/review/Gerber.zip") as z:
         drill = z.read("KidsCam-NPTH.drl").decode().splitlines()

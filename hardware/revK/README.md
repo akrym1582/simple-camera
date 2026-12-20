@@ -1,4 +1,6 @@
-# KidsCamera Rev K ｜ 軽量ケース候補
+# KidsCamera Rev K ｜ 軽量ケース（履歴）
+
+**旧版です。[現行候補 Rev L](../revL/) で前側の薄肉箇所を修正しました。K_Front.stl は比較用です。**
 
 [ハードウェア索引](../) · [共通基板 P2.5](../revJ/) · [PC での検査](CHECKS.md)
 
