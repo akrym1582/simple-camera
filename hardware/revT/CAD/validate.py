@@ -2,16 +2,16 @@ import os
 from pathlib import Path
 os.chdir(Path(__file__).parent)
 import cadquery as cq, vtk, glob, itertools
-a=cq.importers.importStep('KidsCamera_P.step')
+a=cq.importers.importStep('KidsCamera_T.step')
 sol=a.solids().vals()
-assert len(sol)==22 and all(s.isValid() for s in sol)
+assert len(sol)==20 and all(s.isValid() for s in sol)
 with open("checks.txt","w") as f:
  for i,s in enumerate(sol):
   if os.getenv("PREVIEW"):cq.exporters.export(s,f"part{i}.stl")
   print(i,[round(k,2) for k in s.Center().toTuple()],file=f)
  for s,t in itertools.combinations(sol,2):assert s.intersect(t).Volume()<.001
- print('STEP reimport: 22 valid solids, 231 pairs below 0.001 mm^3 overlap.',file=f)
- for p in [s+".stl" for s in ("Front","Rear","Door","Gauge","FitTest","Lens")]:
+ print('STEP reimport: 20 valid solids, 190 pairs below 0.001 mm^3 overlap.',file=f)
+ for p in [s+".stl" for s in ("Front","Rear","Door","Gauge","FitTest","Frame","Runner")]:
   r=vtk.vtkSTLReader();r.SetFileName(p);r.Update()
   e=vtk.vtkFeatureEdges();e.SetInputConnection(r.GetOutputPort());e.FeatureEdgesOff();e.ManifoldEdgesOff();e.Update()
   n=e.GetOutput().GetNumberOfCells()
@@ -28,6 +28,7 @@ with open('checks.txt','a') as f:
    for b in range(-16,17):
     pts=vtk.vtkPoints()
     start,end=(5,37.5,-6),(5+a*47/46,37.5+b*47/46,41)
+    if part=="Rear":start,end=[(x,y,z+4.6) for x,y,z in (start,end)]
     if part=="Front":start,end=[(x,-y,40-z) for x,y,z in (start,end)]
     tree.IntersectWithLine(start,end,pts,None)
     assert not pts.GetNumberOfPoints(),(part,a,b)

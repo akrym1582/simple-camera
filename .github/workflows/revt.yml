@@ -1,9 +1,9 @@
-name: Rev P mechanical checks
+name: Rev T mechanical checks
 on:
   pull_request:
     paths:
-      - 'hardware/revP/**'
-      - '.github/workflows/revp.yml'
+      - 'hardware/revT/**'
+      - '.github/workflows/revt.yml'
 permissions:
   contents: read
 jobs:
@@ -17,5 +17,5 @@ jobs:
       - uses: actions/setup-python@v6
         with:
           python-version: '3.12'
-      - run: python -m pip install -r hardware/revP/requirements.txt
-      - run: python hardware/revP/verify.py
+      - run: python -m pip install -r hardware/revT/requirements.txt
+      - run: python hardware/revT/verify.py
