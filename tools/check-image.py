@@ -62,8 +62,8 @@ def check_ext4(image, folder, name, offset, size):
                       debug("stat /sbin/init")), "BusyBox init link")
     for path in ("/bin/busybox", "/etc/init.d/S99kidscam",
                  "/etc/init.d/S10udevd", "/usr/bin/kidscam"):
-        require(re.search(r"Type: regular\s+Mode:\s+0[1357][0-7]{2}",
-                          debug("stat " + path)), path)
+        mode = re.search(r"Type: regular\s+Mode:\s+([0-7]+)", debug("stat " + path))
+        require(mode and int(mode[1], 8) & 0o100, path)
     for path in ("/usr/lib/libcamera/ipa/ipa_rpi_vc4.so",
                  "/usr/share/libcamera/ipa/rpi/vc4/imx708.json"):
         require("Type: regular" in debug("stat " + path), path)
