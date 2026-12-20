@@ -33,15 +33,25 @@ def verify(path):
 with tempfile.TemporaryDirectory() as tmp:
     folder = Path(tmp)
     # Each invocation starts a fresh process with no in-memory numbering state.
+    ids = set()
     for number in range(1, 101):
         run(folder)
-        verify(photo(folder, number))
+        path = photo(folder, number)
+        verify(path)
+        identifier = os.getxattr(path, "user.kidscam.id")
+        assert len(identifier) == 16 and identifier not in ids
+        ids.add(identifier)
+        # Simulate a clock moving backwards without setting the host clock.
+        timestamp = 2_000_000_000 - number * 86400
+        os.utime(path, (timestamp, timestamp))
+    assert photo(folder, 100).stat().st_mtime < photo(folder, 1).stat().st_mtime
     assert len(list(folder.iterdir())) == 100
     previous = {p: (p.stat().st_ino, p.stat().st_mtime_ns) for p in folder.iterdir()}
     for fault, message in [("space", b"No space left"), ("write-error", b"Input/output"),
-                           ("file-sync", b"fsync JPEG")]:
+                           ("random-error", b"photo ID randomness"), ("file-sync", b"fsync JPEG")]:
         assert message in run(folder, fault, 1)
         assert set(folder.iterdir()) == previous.keys()
+    assert {os.getxattr(p, "user.kidscam.id") for p in previous} == ids
     run(folder, "interrupt", 70)
     orphan, = set(folder.iterdir()) - previous.keys()
     assert orphan.name.endswith(".tmp") and orphan.stat().st_size == 1024

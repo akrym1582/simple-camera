@@ -6,6 +6,8 @@
 #include <fcntl.h>
 #include <memory>
 #include <string_view>
+#include <sys/random.h>
+#include <sys/xattr.h>
 #include <unistd.h>
 
 namespace kidscam {
@@ -61,6 +63,21 @@ int syncFile(int fd) {
     return 0;
 }
 
+// Keep the opaque identifier on the same inode so the photo and ID become
+// visible together. Names remain deterministic for no-replace numbering.
+void assignId(int fd) {
+    unsigned char id[16];
+    size_t filled = 0;
+    while (filled < sizeof(id)) {
+        auto n = getrandom(id + filled, sizeof(id) - filled, 0);
+        if (n < 0 && errno == EINTR) continue;
+        if (n <= 0) fail("photo ID randomness", n < 0 ? errno : EIO);
+        filled += n;
+    }
+    if (fsetxattr(fd, "user.kidscam.id", id, sizeof(id), XATTR_CREATE))
+        fail("store photo ID");
+}
+
 struct Temporary {
     int dir;
     std::string name;
@@ -89,6 +106,7 @@ struct Temporary {
             if (count <= 0) fail("write JPEG", count < 0 ? errno : EIO);
             bytes = bytes.subspan(count);
         }
+        assignId(fd);
         if (int error = syncFile(fd)) fail("fsync JPEG", error);
         int result = close(fd);
         fd = -1;

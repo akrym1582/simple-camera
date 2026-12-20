@@ -16,6 +16,15 @@ bool published = false;
 }
 
 extern "C" {
+ssize_t __real_getrandom(void *, size_t, unsigned);
+ssize_t __wrap_getrandom(void *data, size_t size, unsigned flags) {
+    if (fault("random-error")) {
+        errno = EIO;
+        return -1;
+    }
+    return __real_getrandom(data, size, flags);
+}
+
 ssize_t __real_write(int, const void *, size_t);
 int __real_fsync(int);
 int __real_renameat2(int, const char *, int, const char *, unsigned);

@@ -24,7 +24,7 @@ else()
     add_test(NAME round_trip COMMAND ${Python3_EXECUTABLE}
       ${CMAKE_CURRENT_SOURCE_DIR}/tests/check.py $<TARGET_FILE:kidscam>)
     add_camera_cli(fault_cli bars.cpp tests/storage_faults.cpp)
-    target_link_options(fault_cli PRIVATE -Wl,--wrap=write,--wrap=fsync,--wrap=renameat2)
+    target_link_options(fault_cli PRIVATE -Wl,--wrap=write,--wrap=fsync,--wrap=renameat2,--wrap=getrandom)
     add_test(NAME storage COMMAND ${Python3_EXECUTABLE}
       ${CMAKE_CURRENT_SOURCE_DIR}/tests/storage.py $<TARGET_FILE:kidscam> $<TARGET_FILE:fault_cli>)
     set_tests_properties(storage PROPERTIES TIMEOUT 180)
