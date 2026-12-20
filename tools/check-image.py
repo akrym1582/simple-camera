@@ -61,8 +61,8 @@ def check_ext4(image, folder, name, offset, size):
     require(re.search(r'Fast link dest: "(?:\.\.)?/bin/busybox"',
                       debug("stat /sbin/init")), "BusyBox init link")
     for path in ("/bin/busybox", "/etc/init.d/S99kidscam"):
-        require(re.search(r"Type: regular\s+Mode:\s+0[1357][0-7]{2}",
-                          debug("stat " + path)), path)
+        mode = re.search(r"Type: regular\s+Mode:\s+([0-7]+)", debug("stat " + path))
+        require(mode and int(mode[1], 8) & 0o100, path)
     init = debug("cat /etc/inittab")
     require("::sysinit:/bin/mount -a" in init and "::sysinit:/etc/init.d/rcS" in init,
             "inittab startup")
