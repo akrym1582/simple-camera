@@ -20,6 +20,7 @@ public:
         return active_;
     }
 
+    // 前の撮影の完了通知が遅れて届いても、今の撮影を終了させないために ID を照合する。
     bool complete(Id id) {
         if (active_ != id) return false;
         active_.reset();

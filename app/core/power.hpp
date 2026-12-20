@@ -12,6 +12,7 @@ enum class Level { Normal, Warning, Blocked, Shutdown };
 // Dimensionless test counts only. No voltage conversion or hardware defaults.
 struct SimulatedLimits {
     Cells cells;
+    // 模擬入力の目盛り。電池ごとの実測値がないので、電圧や残量には換算しない。
     int shutdown, block, warn, hysteresis, maximum;
 };
 
@@ -32,7 +33,9 @@ public:
         const auto &p = *limits_;
         invalid_ = !count || *count < 0 || *count > p.maximum;
         // Never clear a restriction on a missing or out-of-range sample.
+        // 欠測を回復と誤認しないよう、直前の制限を維持する。終了要求も取り消さない。
         if (invalid_ || level_ == Level::Shutdown) return;
+        // 境界付近の揺れで受付と停止を繰り返さないよう、解除時だけ復帰幅を足す。
         if (*count <= p.shutdown) level_ = Level::Shutdown;
         else if (*count <= p.block ||
                  (level_ == Level::Blocked && *count < p.block + p.hysteresis))

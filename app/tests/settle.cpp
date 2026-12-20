@@ -7,6 +7,7 @@ using Decision = Settle::Decision;
 int main() {
     constexpr Sample scanning{false, 10, 1, 1};
     Settle gate;
+    // 露出や色が途中で変わったとき、以前の安定回数を持ち越さないことを確かめる。
     for (int i = 0; i < 100; ++i)
         if (gate.observe(scanning, i * 20ms) != Decision::Wait) return 1;
     for (Sample s : {Sample{true, 10, 1, 1}, {true, 12, 1, 1},

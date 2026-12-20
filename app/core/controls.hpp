@@ -21,6 +21,7 @@ struct Clock {
 struct Output {
     virtual ~Output() = default;
     // Queue for the event loop. Completions must not re-enter this callback.
+    // ここでは要求を記録するだけ。後で完了が通知されるので、PC を実際に停止せず順序を試せる。
     virtual void emit(Action action, Capture::Id id = 0) = 0;
 };
 

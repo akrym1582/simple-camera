@@ -31,6 +31,7 @@ void Controls::sample(bool shutter, bool power) {
 
     // A held boot button must be released before it can request shutdown.
     // A release sample at the threshold counts even without a tick at 2 s.
+    // 起動に使った押下で直ちに終了しないよう、一度離してから長押しを測る。
     if (heldSince_ && now - *heldSince_ >= 2s) return stop();
     if (!power) {
         powerArmed_ = true;
@@ -46,6 +47,7 @@ void Controls::sample(bool shutter, bool power) {
         lastUse_ = now;
         warning_ = Warning::None;
         if (phase_ == Phase::Standby) {
+            // 復帰中も最初の押下の ID を保持し、復帰通知が来たらその 1 枚だけ撮る。
             phase_ = Phase::Waking;
             out_.emit(Action::WakeSensor, current_);
         } else {
@@ -114,6 +116,7 @@ void Controls::request(Action step) {
 
 void Controls::stop() {
     request(Action::StopAccepting);
+    // 保存途中の写真を守るため、処理中なら完了通知が来るまで終了手順を進めない。
     if (!capture_.busy()) drain();
 }
 
@@ -124,6 +127,7 @@ void Controls::drain() {
 }
 
 void Controls::shutdownStepDone(Action step, bool success) {
+    // 以前の処理の通知で、同期やアンマウントを飛ばしてしまうのを防ぐ。
     if (shutdown_ != step || warning_ == Warning::Shutdown) return;
     if (step != Action::CancelTransfers && step != Action::StopAccessPoint &&
         step != Action::SyncPhotos && step != Action::UnmountPhotos) return;

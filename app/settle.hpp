@@ -8,10 +8,12 @@ struct Sample {
 };
 
 class Settle {
+    // 直前の 1 枚だけと比べると、少しずつ明るさが変わり続けても安定と誤判定してしまう。
     Sample anchor{};
     int count = 0;
     int focused = 0;
 
+    // 基準値に対する割合なら、明るい場所と暗い場所で同じ尺度を使える。
     static bool close(float a, float b) {
         return std::abs(a - b) <= b * 0.05f;
     }
@@ -35,6 +37,7 @@ public:
         ++count;
         focused = s.focused ? focused + 1 : 0;
         if (focused >= 4) return Decision::Ready;
+        // AF の期限後も露出と色が安定するまで待ち、合焦不足は警告として伝える。
         if (elapsed >= focusLimit && count >= 4) return Decision::FocusWarning;
         return Decision::Wait;
     }

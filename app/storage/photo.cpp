@@ -107,6 +107,7 @@ struct Temporary {
             bytes = bytes.subspan(count);
         }
         assignId(fd);
+        // 写真の中身を先に同期する。途中で失敗した場合は一時名のまま後片付けできる。
         if (int error = syncFile(fd)) fail("fsync JPEG", error);
         int result = close(fd);
         fd = -1;
@@ -135,9 +136,11 @@ PublishedPhoto savePhoto(const std::filesystem::path &directory,
         }
         // Prepare the result before rename. No throwing operations after publication.
         PublishedPhoto photo{directory / target, {}};
+        // 採番後に別の撮影が同じ名前を使っても、確定済みの写真を上書きしない。
         if (renameat2(folder.fd, temporary.name.c_str(), folder.fd, target.c_str(),
                       RENAME_NOREPLACE) == 0) {
             temporary.name.clear();
+            // 名前の変更を記録するのは親ディレクトリ。ここで失敗しても確定した写真は削除しない。
             if (int error = syncFile(folder.fd))
                 photo.syncError = std::error_code(error, std::generic_category());
             return photo;
