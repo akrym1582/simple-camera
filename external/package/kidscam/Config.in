@@ -1,0 +1,7 @@
+config BR2_PACKAGE_KIDSCAM
+	bool "kidscam"
+	depends on BR2_PACKAGE_LIBCAMERA_PIPELINE_RPI_VC4
+	depends on BR2_PACKAGE_JPEG_TURBO
+	depends on BR2_TOOLCHAIN_GCC_AT_LEAST_11
+	help
+	  Single-shot IMX708 capture for the Zero 2 W.

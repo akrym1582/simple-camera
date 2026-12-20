@@ -5,3 +5,5 @@ kernel=Image
 enable_uart=1
 dtoverlay=disable-bt
 dtoverlay=disable-wifi
+camera_auto_detect=0
+dtoverlay=imx708

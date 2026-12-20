@@ -1,6 +1,17 @@
 # KidsCamera
 
-Raspberry Pi Zero 2 W 向けの試作用 SD イメージ（experimental）。計画の PR 1 では UART での起動確認と写真領域の永続化を扱います。撮影・液晶・ボタン・電池制御は未実装です。外部 5 V 電源で大人が試験してください。
+**experimental** — Raspberry Pi Zero 2 W と標準可視光版 Camera Module 3 で JPEG を 1 枚撮るための試作です。起動・撮影・電源断は実機未試験です。液晶、ボタン、電池制御は含みません。外部 5 V 電源で大人が試験してください。
+
+## ホスト試験
+
+Ubuntu で cmake、g++、libturbojpeg0-dev、python3-pil を用意します。ホスト版はカラーバー専用です。
+
+```sh
+cmake -S app -B build -DPython3_EXECUTABLE=/usr/bin/python3
+cmake --build build
+ctest --test-dir build --output-on-failure
+build/kidscam bars.jpg
+```
 
 ## 自分で作ったイメージを Windows で使う
 
@@ -22,6 +33,10 @@ Get-Content .\SHA256SUMS
 ```
 
 一致したら Raspberry Pi Imager のカスタムイメージで `sdcard.img.xz` を選択し、OS カスタマイズを適用せず、試験専用の microSD（2 GB 以上）に書き込みます。**書き込みは既存の写真を含むカードの内容を消します。** Windows が Linux 領域のフォーマットを提案してもキャンセルしてください。
+
+## 筐体の設計資料
+
+[Rev E の組立図・STEP・印刷用 STL・検査手順](hardware/revE/README.md) を参照してください。液晶を使わず、本体を貫通するファインダーで構図を決める試作です。電源基板と単3形電池ホルダーの形状は仮です。
 
 ## PC 用セットアップ
 
@@ -65,3 +80,20 @@ LC_ALL=C python3 tools/check-image.py out/images/sdcard.img
 Buildroot 2026.02.3 の `raspberrypizero2w_64_defconfig` から派生し、AArch64、Bootlin glibc、bcm2711 カーネル設定、`broadcom/bcm2710-rpi-zero-2-w` を継承します。クロック変更はありません。設定と SD レイアウトは [external](external) にあります。ビルド済みイメージの検査はマウント不要です。
 
 CI は検査記録 inspection.txt、圧縮前後の SHA256SUMS、パッケージ情報 packages.json、Git の revisions.txt だけを 7 日間保存します。カーネルの固定コミットは packages.json の linux.downloads にあります。再配布前に `make -C out legal-info` の結果と、ファームウェア・ツールチェーンを含む各ライセンス、ソース提供義務を確認してください。
+
+## UART から 1 枚撮る
+
+無通電で Zero 用 CSI ケーブル（22 ピン ↔ 15 ピン）を取り付けます。自動検出は無効で imx708 overlay を明示します。eudev がモジュールを読み込みます。DW9817 は dw9807-vcm ドライバーの対象です。CMA は試験値 160 MiB です。
+
+起動後に /photos が rw であることを確認し、UART 端末側でログを保存します。
+
+```sh
+cat /proc/mounts
+dmesg | grep -Ei 'imx708|dw98|unicam|isp|cma'
+kidscam /photos/near-1.jpg
+sync
+```
+
+640×360 を要求して連続取得後、4608×2592 に再設定します。各段階で連続 AF が合焦し、露光時間×アナログゲインと赤・青ゲインが最初の値から ±5% 内に 4 フレーム続いた時点の stable_ms を記録します。各段階で 15 秒を上限に待ちます。既存名には保存できません。同じディレクトリの一時ファイルに書き、close 成功後にハードリンクで名前を付けます。ext4 等のハードリンク対応が必要です。書込みエラー時には一時ファイルを削除します。電源断や強制終了時の復旧と永続化は未対応です。
+
+約 20 cm と遠景を交互に各 5 枚、毎回別名で撮ります。失敗時は標準エラーと dmesg を保存し、IPA と調整データの欠落、CSI 接続、ドライバー、AF の状態を確認します。正常停止後、Linux PC で写真領域を開き、10 枚の寸法、ピント、色、向きと暗所での挙動を確認してください。
