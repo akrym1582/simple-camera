@@ -40,7 +40,10 @@ def check_boot(image):
                  "overlays/disable-wifi.dtbo"):
         run("mdir", "-i", fat, "::/" + name)
     board = Path(__file__).resolve().parents[1] / "external/board/kidscam"
-    for name in ("config.txt", "cmdline.txt"):
+    files = run("mdir", "-b", "-i", fat, "::/").splitlines()
+    require(not any(line.upper().endswith("/KIDSCAM.JSON") or
+                    "/KC-" in line.upper() for line in files), "unexpected setup data")
+    for name in ("KIDSCAM.VER", "config.txt", "cmdline.txt"):
         require(run("mtype", "-i", fat, "::/" + name) == (board / name).read_text(), name)
 
 
