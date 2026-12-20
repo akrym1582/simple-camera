@@ -23,6 +23,10 @@ Get-Content .\SHA256SUMS
 
 一致したら Raspberry Pi Imager のカスタムイメージで `sdcard.img.xz` を選択し、OS カスタマイズを適用せず、試験専用の microSD（2 GB 以上）に書き込みます。**書き込みは既存の写真を含むカードの内容を消します。** Windows が Linux 領域のフォーマットを提案してもキャンセルしてください。
 
+## 筐体の設計資料
+
+[Rev E の組立図・STEP・印刷用 STL・検査手順](hardware/revE/README.md) を参照してください。液晶を使わず、本体を貫通するファインダーで構図を決める試作です。電源基板と単3形電池ホルダーの形状は仮です。
+
 ## 実機での合格条件
 
 1. 電源を外した状態で 3.3 V TTL の USB-UART を接続します。Pi の物理ピン 6 (GND) → GND、8 (GPIO14 TX) → アダプタ RX、10 (GPIO15 RX) → アダプタ TX。VCC は接続せず、5 V 信号や RS-232 は使いません。
