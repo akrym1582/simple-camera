@@ -6,6 +6,8 @@
 #include <stdbool.h>
 #include <stdint.h>
 #include <signal.h>
+#include <pthread.h>
+#include <stdatomic.h>
 #include <stdio.h>
 #include <stdlib.h>
 #include <string.h>
@@ -94,6 +96,37 @@ static bool fault(const char *name) {
 #define fault(name) false
 #endif
 
+// Capture may block in V4L2, compression or fsync. Keep warning sampling independent.
+// A latched warning is never cleared while this process is alive.
+static atomic_bool monitor_done, warning, monitor_error;
+int sample(int, unsigned long *, int *, int *, int *);
+int mounted_store(int, const char *);
+#ifdef TEST_FAULTS
+static atomic_bool writing;
+#endif
+static void *monitor(void *ptr) {
+    int fd=*(int *)ptr;
+    while (!atomic_load(&monitor_done)) {
+        unsigned long ms;
+        int s,p,w;
+#ifdef TEST_FAULTS
+        if (fault("warn")) {
+            if (!atomic_load(&writing)) { usleep(1000); continue; }
+            w=1;
+        } else
+#endif
+        if (sample(fd,&ms,&s,&p,&w)) {
+            atomic_store(&monitor_error,true);
+            w=1; // 読み出せない時も受付を閉じる
+        }
+        if (w) {
+            atomic_store(&warning,true);
+            break;
+        }
+    }
+    return NULL;
+}
+
 // link で同名を置換せず公開。公開後の失敗は再撮影可能な失敗と区別する。
 static int save(int dir, const unsigned char *data, size_t size) {
     char temp[] = ".pending-XXXXXX", name[16];
@@ -103,6 +136,12 @@ static int save(int dir, const unsigned char *data, size_t size) {
         ssize_t n = write(fd, data, size > 4096 ? 4096 : size);
         if (n < 0 && errno == EINTR) continue;
         if (n <= 0) goto fail;
+#ifdef TEST_FAULTS
+        if (fault("warn") && !atomic_exchange(&writing,true)) {
+            while (!atomic_load(&warning)) usleep(1000);
+            puts("warning during write");
+        }
+#endif
         if (fault("term")) raise(SIGTERM);
         if (fault("interrupt")) _exit(9);
         if (fault("full")) { errno = ENOSPC; goto fail; }
@@ -174,7 +213,6 @@ static int export_latest(void) {
 
 // 単調時計の標本。入力は押下・警告を 1 に正規化済み。初回は解放を待つ。
 int open_inputs(const char *);
-int sample(int, unsigned long *, int *, int *, int *);
 
 static int events(int dir, const char *device, int inputs) {
     unsigned long t, last=0, edge=0, held=0;
@@ -183,12 +221,12 @@ static int events(int dir, const char *device, int inputs) {
     char line[128], extra;
     puts("waiting for input");
     for (;;) {
-        if (stopping) goto drain;
+        if (stopping || atomic_load(&warning)) goto drain;
         if (inputs>=0) {
             if (sample(inputs,&t,&s,&p,&w)) return 1;
         } else {
             if (!fgets(line, sizeof line, stdin)) {
-                if (stopping) goto drain;
+                if (stopping || atomic_load(&warning)) goto drain;
                 return ferror(stdin) ? 1 : 0;
             }
             if (sscanf(line,"%lu %d %d %d %c",&t,&s,&p,&w,&extra)!=4 ||
@@ -210,6 +248,7 @@ drain:
         if (t-edge<30) continue;
         if (!s) armed=true;
         if (s && armed) {
+            if (stopping || atomic_load(&warning)) goto drain;
             armed=false;
             int rc=capture(dir,!device,device);
             if (rc) return rc;
@@ -227,13 +266,18 @@ int main(int argc, char **argv) {
     int dir=open(argv[2], O_RDONLY|O_DIRECTORY|O_NOFOLLOW);
     if (dir<0 || fchdir(dir)) return 1;
     int rc=2;
-    if (!strcmp(argv[1],"mock")) rc=events(dir,NULL,-1);
-    if (sensor) {
-        int inputs=open_inputs(argv[4]);
-        if (inputs<0) return 1;
-        rc=events(dir,argv[3],inputs);
-        close(inputs);
-    }
+    if (sensor && !mounted_store(dir,argv[2])) return 1;
+    if (sensor || fault("warn")) {
+        int inputs=sensor ? open_inputs(argv[4]) : -1;
+        if (sensor && inputs<0) return 1;
+        pthread_t thread;
+        if (pthread_create(&thread,NULL,monitor,&inputs)) return 1;
+        rc=events(dir,sensor ? argv[3] : NULL,inputs);
+        atomic_store(&monitor_done,true);
+        pthread_join(thread,NULL);
+        if (atomic_load(&monitor_error) && !rc) rc=1;
+        if (inputs>=0) close(inputs);
+    } else if (!strcmp(argv[1],"mock")) rc=events(dir,NULL,-1);
     if (!strcmp(argv[1],"nv12")) rc=capture(dir,false,NULL);
     if (!strcmp(argv[1],"export")) rc=export_latest();
     if (rc) fprintf(stderr,"%s\n",rc==3?"published or sync uncertain; inspect before retry":"operation failed");

@@ -63,6 +63,23 @@ class Capture(unittest.TestCase):
                          b"directory synced", b"shutdown requested (mock)"])
         self.assertEqual(len(list(self.dir.glob("*.jpg"))),1)
 
+    @unittest.skipIf("LITECAM" in os.environ, "host-only faults")
+    def test_warn_while_saving(self):
+        out = self.call(press+b"100 0 0 0\n140 0 0 0\n160 1 0 0\n210 1 0 0\n", fault="warn")
+        self.assertEqual(out.splitlines()[1:], [b"warning during write", b"saved",
+                         b"stop intake", b"directory synced", b"shutdown requested (mock)"])
+        self.assertEqual(len(list(self.dir.glob("*.jpg"))),1)
+
+    @unittest.skipIf("LITECAM" in os.environ, "host-only mount fixtures")
+    def test_mount(self):
+        good = "7 1 179:13 / /userdata rw,nodev - ext4 /dev/mmcblk1p5 rw\n"
+        for line in [good, "", good*2, good.replace("rw","ro"),
+                     good.replace("p5","p6"), good.replace("ext4","tmpfs"),
+                     good.replace("179:13","179:12"), good.replace("/ /","/sub /"),
+                     good+good.replace("/userdata","/userdata/photos")]:
+            r = subprocess.run(["build/mount-test"],input=line.encode())
+            self.assertEqual(r.returncode, 0 if line==good else 1)
+
     def test_nv12(self):
         self.call(b"short","nv12",code=1)
         self.assertFalse(list(self.dir.iterdir()))
