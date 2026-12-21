@@ -1,0 +1,50 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1200 760" width="1200" height="760" role="img" aria-labelledby="title desc">
+<title id="title">配置と断面の検討図</title>
+<desc id="desc">左は前からの透視、右は中央断面。撮影基板と光学窓、押しボタン、底面電源の予約空間とねじの候補位置。</desc>
+<rect width="1200" height="760" fill="#f5f6f1"/>
+<g font-family="Noto Sans CJK JP,sans-serif" fill="#143441">
+<text x="52" y="52" font-size="24" font-weight="bold">02　内部配置案　／　Sense・固定焦点</text>
+<text x="1145" y="51" text-anchor="end" font-size="19">目標 mm　・　実部品の外形は要測定</text>
+<text x="65" y="114" font-size="21">正面から透視　100 × 68</text>
+<text x="790" y="114" font-size="21">断面 A–A　奥行 36</text>
+<!-- 6 px/mm. Front origin (65,155). Section origin (790,155). -->
+<g stroke-width="2" stroke="#294653">
+ <rect x="65" y="155" width="600" height="408" rx="29" fill="#d4e2df"/>
+ <rect x="77" y="167" width="576" height="384" rx="18" fill="white"/>
+ <g fill="#688089"><circle cx="101" cy="191" r="11"/><circle cx="641" cy="197" r="11"/><circle cx="101" cy="527" r="11"/><circle cx="629" cy="527" r="11"/></g>
+ <rect x="233" y="167" width="240" height="168" fill="#d6eeeb"/>
+ <rect x="245" y="179" width="216" height="144" rx="9" fill="#96d1cb"/>
+ <rect x="320" y="227" width="66" height="48" rx="4" fill="white"/>
+ <rect x="281" y="389" width="144" height="162" fill="#bed5ef"/>
+ <rect x="300" y="425" width="106" height="126" fill="#779ac4"/>
+ <circle cx="353" cy="443" r="30" fill="#193849"/>
+ <g transform="translate(6 0)"><rect x="473" y="167" width="144" height="252" fill="#fad4bf" stroke="#b55033" stroke-dasharray="6 5"/>
+ <path d="M493 155V137Q493 125 506 125H584Q597 125 597 137V155Z" fill="#ed6842"/>
+ <path d="M497 155H593V267H497Z" fill="#e39372"/>
+ <path d="M529 267V305M561 267V305" stroke-width="7"/>
+ <path d="M545 305V403Q545 477 419 477" fill="none" stroke="#b34f32" stroke-dasharray="7 5" stroke-width="4"/>
+ </g><path d="M353 134V580" stroke-dasharray="10 6" stroke="#294653"/>
+ <rect x="293" y="551" width="120" height="84" fill="#d4e2df" stroke-dasharray="6 5"/>
+ <path d="M790 155H1006V563H790Z M802 167V551H994V167Z" fill-rule="evenodd" fill="#d4e2df"/>
+ <path d="M790 179L1006 227V275L790 323Z" fill="#96d1cb"/>
+ <path d="M790 251H1060" stroke-dasharray="6 5"/>
+ <ellipse cx="1050" cy="251" rx="13" ry="22" fill="white"/><circle cx="1043" cy="251" r="5"/>
+ <rect x="802" y="389" width="138" height="162" fill="#bed5ef"/>
+ <rect x="895" y="425" width="12" height="126" fill="#397b70"/>
+ <rect x="860" y="425" width="12" height="126" fill="#397b70"/>
+ <path d="M820 426H860V460H820Z" fill="#193849"/>
+ <path d="M785 417H804V470H785" stroke="white" stroke-width="6" fill="white"/>
+ <rect x="850" y="551" width="96" height="84" fill="#d4e2df" stroke-dasharray="6 5"/>
+</g>
+<g font-size="18">
+ <text x="367" y="150">A</text><text x="367" y="580">A</text>
+ <text x="109" y="263">貫通窓</text><text x="109" y="291">36 × 24</text>
+ <text x="109" y="436">基板予約</text><text x="109" y="464">24 × 27</text>
+ <text x="493" y="357">ボタン</text><text x="493" y="383">24 × 42</text>
+ <text x="485" y="518">4 線の経路案</text><text x="315" y="611">USB-C</text>
+ <text x="717" y="247">前</text><text x="1090" y="247">後</text>
+ <text x="816" y="357">後口 11 × 8</text><text x="1024" y="295">目距離 6</text>
+ <text x="1022" y="411">深さ 23</text><text x="957" y="605">プラグ仮置き</text>
+ <text x="65" y="686">水色は窓、青は撮影部、橙はボタンの予約空間。灰色の丸はねじ候補。基板の向きと光軸は仮。</text>
+ <text x="65" y="719">点線の配線・プラグ、ねじ座、抜き差し、角丸は干渉保証の対象外。発注・加工には使えません。</text>
+</g></g></svg>
