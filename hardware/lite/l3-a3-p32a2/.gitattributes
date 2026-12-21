@@ -1,0 +1,7 @@
+*.step binary
+*.stl binary
+*.zip binary
+*.csv -text -whitespace
+*.py -text -whitespace
+Board/KiCad/** -text -whitespace
+*.json -text -whitespace
