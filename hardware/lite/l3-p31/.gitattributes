@@ -1,0 +1,6 @@
+*.step binary
+*.stl binary
+*.zip binary
+*.csv -text -whitespace
+CAD/*.py -text -whitespace
+P31/KiCad/** -text -whitespace
