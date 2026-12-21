@@ -64,7 +64,7 @@ def verify_root(tmp):
         dest = tmp/name
         dest.mkdir()
         subprocess.run(["e2fsck","-fn",img],check=True,stdout=subprocess.DEVNULL)
-        subprocess.run(["debugfs","-R","rdump / "+str(dest),img],check=True)
+        subprocess.run(["fakeroot","debugfs","-R","rdump / "+str(dest),img],check=True)
         require(not any(p.is_symlink() for p in dest.rglob("*")),name)
     root = tmp/"rootfs"
     allowed = {"sbin/init","usr/bin/litecam","lib/libc.so.0","lib/ld-uClibc.so.0",
