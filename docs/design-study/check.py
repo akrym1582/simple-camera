@@ -49,7 +49,26 @@ for eye in (6, 12):
               for front, rear in [(36, 11), (24, 8)]]
     print("eye", eye, "mm", *(round(a, 1) for a in angles))
 
-for name in ("outside.svg", "inside.svg"):
+# Japan: SC1223 already includes the Zero cable. Separate currency and scope.
+yen = 2 * (5940 + 3960)
+check(f"{yen:,}円" in note, "domestic subtotal")
+print("JPY", yen)
+# Pi concept only. No tolerance, moving parts or cable sweep in this test.
+pi = {
+    "finder": ((35, 77), (5, 29), (2, 40)),
+    "camera": ((41, 71), (41, 71), (2, 16)),
+    "board": ((15, 85), (45, 81), (20, 40)),
+    "button": ((90, 114), (2, 44), (6, 36)),
+}
+for name, box in pi.items():
+    check(all(2 <= lo < hi <= limit-2 for (lo, hi), limit in zip(box, (120, 84, 42))), name)
+for a, b in combinations(pi, 2):
+    gaps = [max(0, lo-v, u-hi) for (lo, hi), (u, v) in zip(pi[a], pi[b])]
+    check(any(gaps), f"Pi contact: {a}, {b}")
+    print("Pi", a, b, f"{dist(gaps, [0]*3):.1f} mm")
+check(pi["board"][2][0] - pi["camera"][2][1] == 4, "Pi depth")
+
+for name in ("outside.svg", "inside.svg", "pi.svg"):
     check(f"]({name})" in note, name)
     svg = ET.parse(here / name)
     for element in svg.iter():
