@@ -1,0 +1,57 @@
+#!/bin/bash
+# Run only on a Linux build host. All writes stay in the private build directory.
+set -euo pipefail
+umask 022
+cd "$(dirname "$0")/.."
+app=$PWD
+: "${SDK:?absolute path to complete SDK}"
+[[ "$SDK" = /* && "$SDK" != *[[:space:]]* && "$app" != *[[:space:]]* ]] || exit 2
+test "$(git -C "$SDK" rev-parse HEAD)" = 824b817f889c2cbff1d48fcdb18ab494a68f69d1
+test "$(git -C "$SDK" config --bool core.sparseCheckout || echo false)" = false
+git -C "$SDK" diff --quiet HEAD
+python3 profile.py
+make arm
+work=$(mktemp -d "$app/build/sd-XXXXXX")
+echo "Private build: $work"
+cp build/profile/{lite.dts,lite.mk,lite_defconfig} "$work/"
+cp build/litecam-arm "$work/"
+cp image/{init.c,pack.sh,inspect.py,smoke.sh} mount.c "$work/"
+cd "$work"
+t=arm-rockchip830-linux-uclibcgnueabihf
+export ARCH=arm CROSS_COMPILE="$t-" PATH="$SDK/tools/linux/toolchain/$t/bin:$PATH"
+test "$("$t-gcc" -dumpmachine)" = "$t"
+mkdir -p sysdrv/source
+cp -a "$SDK/sysdrv/source/"{uboot,kernel} sysdrv/source/
+(
+    cd sysdrv/source/uboot/u-boot
+    make luckfox_rv1106_uboot_defconfig rk-emmc.config
+    ./make.sh --spl-new CROSS_COMPILE="$CROSS_COMPILE"
+)
+(
+    cd sysdrv/source/kernel
+    cp "$work/lite.dts" arch/arm/boot/dts/
+    make luckfox_rv1106_linux_defconfig
+    scripts/config --enable VIDEO_MIS5001 --enable VIDEO_ROCKCHIP_ISP \
+        --enable VIDEO_ROCKCHIP_CIF
+    make olddefconfig
+    scripts/config --enable PHY_ROCKCHIP_CSI2_DPHY --enable ROCKCHIP_DVBM
+    make olddefconfig
+    make -j4 lite.img BOOT_ITS="$PWD/boot.its"
+)
+# Keep the SoC/ABI choices, strip all optional packages and login paths.
+sed -n '/^BR2_\(arm=\|cortex_a7=\|TOOLCHAIN_EXTERNAL\)/p' lite_defconfig |
+    sed "s|../../../../tools|$SDK/tools|" >minimal
+cat >>minimal <<'CONFIG'
+BR2_INIT_NONE=y
+# BR2_PACKAGE_BUSYBOX is not set
+BR2_SYSTEM_BIN_SH_NONE=y
+# BR2_TARGET_ENABLE_ROOT_LOGIN is not set
+# BR2_TARGET_GENERIC_GETTY is not set
+# BR2_TARGET_ROOTFS_TAR is not set
+BR2_PRIMARY_SITE="https://sources.buildroot.net"
+CONFIG
+tar -xf "$SDK/sysdrv/tools/board/buildroot/buildroot-2023.02.6.tar.gz"
+make -C buildroot-2023.02.6 O="$work/brmin" BR2_DEFCONFIG="$work/minimal" defconfig
+make -C brmin -j4
+bash pack.sh
+bash smoke.sh

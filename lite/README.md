@@ -6,18 +6,35 @@
 
 ## 1　PC に試験環境を用意する
 
-Ubuntu 24.04 の x86_64 PC とインターネット接続を用意します。カメラやカードは不要です。初めての方は端末で順に実行します。取得済みなら clone を省き、作業コピーの lite に移動します。
+Ubuntu 24.04 の x86_64 PC とインターネット接続を用意します。カメラやカードは不要です。初めての方は端末で順に実行します。すでに取得済みの場合は、対象の版に lite/ があることを確認してください。
 
 ```sh
 sudo apt-get update
 sudo apt-get install -y git build-essential libjpeg-dev python3-pil python3-paramiko openssh-client file
-git clone https://github.com/akrym1582/simple-camera.git
+```
+
+**取得方法はどちらか一方**を選びます。マージ前の main には lite/ がないため、[PR #18](https://github.com/akrym1582/simple-camera/pull/18) を確認する方は次の手順です。以前の作業フォルダーには上書きしません。
+
+```sh
+git clone --depth 1 --single-branch --branch lite/capture-workflow https://github.com/akrym1582/simple-camera.git simple-camera-pr18
+cd simple-camera-pr18/lite
+```
+
+**#18 が main にマージされた後**に通常版を試す場合はこちらです。
+
+```sh
+git clone --depth 1 https://github.com/akrym1582/simple-camera.git
 cd simple-camera/lite
+```
+
+ここからは共通です。上の cd が失敗したら、版とフォルダー名を確認してから続けます。
+
+```sh
 make test
 python3 test_transfer.py
 ```
 
-最後にそれぞれ **6 tests / OK、1 test / OK** と出れば成功です。Python の仮想環境でライブラリが見つからない場合は、仮想環境を抜けて Ubuntu の python3 を使います。転送試験は一時鍵と PC 内部の通信路だけで SSH の本人確認と原本の受信を試します。LAN ポートを開きません。
+最後にそれぞれ **8 tests / OK、6 tests / OK** と出れば成功です。Python の仮想環境でライブラリが見つからない場合は、仮想環境を抜けて Ubuntu の python3 を使います。転送試験は一時鍵と PC 内部の通信路だけで SSH の本人確認と原本の受信を試します。LAN ポートを開きません。
 
 ## 2　仮のシャッターで1枚保存して取り出す
 
@@ -37,7 +54,7 @@ echo "$trial"
 
 - 失敗したら saved の有無を確認します。終了コード1は入力や保存などの失敗、2は引数の誤り。3は確定後の同期などが不明なため、再試行前に写真を確認します。ファイル名は時計に依存しません。
 - Linux の専用ディレクトリで一時書き込み、ファイル同期、上書きしないハードリンク、仮名削除、親ディレクトリ同期の順に処理します。FAT は対象外です。中断した .pending- ファイルは原本に昇格せず、起動後の採番や取り出しから外します。自動削除もしません。
-- [SDK と ARM 試験](SDK.md) は開発者向けの追加検査です。模擬結果だけで実際の5MP撮影や電源停止は確認できません。
+- [SDK と ARM 試験](SDK.md) は開発者向けの追加検査です。[検査専用の SD イメージ](image/README.md) は PC 上で中身を調べるためのものです。書き込みには使いません。模擬結果だけで実際の5MP撮影や電源停止は確認できません。
 
 ## 3　図面と1台分の部材を照合する
 
