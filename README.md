@@ -1,6 +1,24 @@
-# KidsCamera を PC で試す
+# KidsCamera
 
-Raspberry Pi Zero 2 W と標準画角の Camera Module 3（IMX708）で、写真を JPEG に保存するカメラの試作です。
+使う基板とカメラに合わせて、どちらかのガイドを選んでください。**両版とも試作段階で、発注は保留中です。**
+
+## 高画質版
+
+Raspberry Pi Zero 2 W ＋ Camera Module 3（標準画角・IMX708）
+
+[PC で模擬撮影と JPEG 保存を試す](#kidscamera-を-pc-で試す) ｜ [P2.6 基板・Rev M ケースの発注前確認](hardware/p26/README.md)
+
+## 廉価版
+
+Luckfox Pico Pro（LAN 端子付き）＋ MIS5001 A
+
+[P3.2A2 基板・L3 A3 ケースの初心者向け注文・組立ガイド](hardware/lite/l3-a3-p32a2/README.md) ｜ [PC で設計データを検査する](hardware/lite/l3-a3-p32a2/VERIFY.md)
+
+---
+
+## KidsCamera を PC で試す
+
+ここからは**高画質版専用**の手順です。廉価版には Raspberry Pi 用の SD イメージを使えません。
 
 **まずはステップ 1〜3 で、PC に 8 色の写真を 1 枚作りましょう。** カメラも SD カードも不要です。ステップ 4 からは、同じ PC で Raspberry Pi 用の OS とアプリをまとめたファイルを作ります。
 
