@@ -51,6 +51,89 @@ class Photos(unittest.TestCase):
             self.assertTrue(192<=line(a)<208)
             self.assertTrue(90<line(b)<170)
 
+    def run_keys(self,events,k="0",fault="",code=0):
+        p=subprocess.run([*app,"run",self.root,self.raw,k],input=events.encode(),
+                         capture_output=True,timeout=60,env=dict(os.environ,SOC_TEST=fault))
+        self.assertEqual(p.returncode,code,p.stderr[:300])
+        return p.stdout
+
+    def test_transfer(self):
+        self.call(self.raw)
+        self.call("ro",mode="transfer",code=4)
+        with subprocess.Popen([*app,"transfer",self.root,"fixture"],stdin=subprocess.PIPE,
+                              stdout=subprocess.PIPE) as proc:
+            self.assertEqual(proc.stdout.readline(),b"READY\n")
+            for _ in range(2):
+                proc.stdin.write(b"IMG00000001.JPG\n")
+                proc.stdin.flush()
+                length=int(proc.stdout.readline())
+                self.assertEqual(proc.stdout.read(length),self.first.read_bytes())
+                self.call(self.raw,code=4)
+            proc.stdin.write(b"../IMG00000001.JPG\n")
+            proc.stdin.close()
+            self.assertEqual(proc.wait(timeout=10),2)
+            self.assertEqual(proc.stdout.read(),b"")
+        self.call(self.raw)
+        self.assertTrue((self.root/"IMG00000002.JPG").exists())
+
+    def test_guards(self):
+        # Wrong volume must fail before any media or camera call.
+        self.call("auto",mode="run",code=1 if "CAMERA" in os.environ else 2)
+        data=self.run_keys("0 0 0\n249 0 0\n250 0 0\n260 1 0\n2260 1 0\n")
+        self.assertEqual(len(data),2*320*240*2)
+        self.assertFalse(self.first.exists())
+
+    def test_keys(self):
+        # Held at boot, bounce, one short press, repeat during review, long press.
+        out=self.run_keys("0 1 0\n3100 0 0\n3110 1 0\n3139 0 0\n3200 1 0\n3230 0 0\n"
+                          "3300 1 0\n3400 0 0\n4230 0 0\n4300 1 0\n6300 0 0\n","-.1")
+        n=320*240*2
+        self.assertEqual(len(out),3*n)
+        self.assertEqual(out[:n],out[2*n:])
+        self.assertEqual(out[n+220*640+280:n+220*640+360],b'\xff'*80)
+        self.assertEqual(out[:30*640],bytes(30*640))
+        self.assertGreater(out[120*640+80],240)
+        self.assertEqual(list(self.root.glob("*.JPG")),[self.first])
+        with Image.open(self.first) as a:
+            self.assertTrue(90<max(range(300),key=lambda x:a.getpixel((x,648))[1])<170)
+
+    def test_export_inhibit(self):
+        self.run_keys("0 0 0\n20 1 0\n80 0 1\n100 1 0\n200 0 0\n")
+        self.run_keys("0 0 0\n20 1 0\n19 0 0\n")
+        self.assertFalse(self.first.exists())
+        self.call(self.raw)
+        # A blocked reader keeps the directory lock until the transfer ends.
+        self.first.write_bytes(self.first.read_bytes()+bytes(2**21))
+        with subprocess.Popen([*app,"export",self.root,self.first.name],stdout=subprocess.PIPE) as proc:
+            self.assertEqual(proc.stdout.read(2),b'\xff\xd8')
+            self.run_keys("0 0 0\n",code=4)
+            proc.stdout.close()
+            self.assertNotEqual(proc.wait(timeout=10),0)
+
+    def test_ram_boot(self):
+        lcd=self.call("internal",mode="ram-check")
+        self.assertEqual(len(lcd),3*320*240*2)
+        with Image.open(self.first) as a:
+            self.assertEqual(a.size,(W,H))
+            self.assertEqual(a.getpixel((0,0)),(130,130,130))
+
+    def test_full(self):
+        raw=bytearray([76])*(W*H)+bytearray([85,255])*(W*H//4)
+        raw[:W*100]=bytes(W*100)
+        raw[W*H:W*H+W*50]=bytes([128])*(W*50)
+        self.raw.write_bytes(raw)
+        self.call(self.raw,mode="fixture-full")
+        with Image.open(self.first) as a:
+            self.assertLess(max(a.getpixel((100,50))),3)
+            r,g,b=a.getpixel((100,200))
+            self.assertTrue(r>249 and max(g,b)<5)
+
+    @unittest.skipIf("CAMERA" in os.environ,"host-only injection")
+    def test_review_failure(self):
+        out=self.run_keys("0 0 0\n20 1 0\n100 0 0\n",fault="sync",code=3)
+        self.assertEqual(len(out),320*240*2)
+        self.assertTrue(self.first.exists())
+
     def test_bad_input(self):
         for k in ("nan","inf","1","-0.21","0.1x"):
             self.call(self.raw,k,code=2)

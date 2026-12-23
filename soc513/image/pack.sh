@@ -21,7 +21,15 @@ cp -L brmin/target/lib/ld-uClibc.so.1 brmin/target/lib/libgcc_s.so.1 root/lib/
 cp -L brmin/target/lib/libstdc++.so.6 root/usr/lib/
 chmod 644 root/etc/iqfiles/* root/lib/* root/usr/lib/*
 cp camera-arm root/usr/bin/camera
-"$t-gcc" -Os -Wall -Werror init.c -o root/sbin/init
+init=init.c
+if [[ $(cat profile) == bench ]]; then
+    grep -Fx CONFIG_TMPFS=y "$kernel/.config"
+    mkdir root/run root/sys
+    init=bench-init.c
+fi
+k=$(cat lens-k)
+[[ "$k" =~ ^-?0[.][0-9]{9}$ ]] || exit 2
+"$t-gcc" -Os -Wall -Werror "-DLENS_K=\"$k\"" "$init" -o root/sbin/init
 cp "$kernel/boot.img" "$uboot/uboot.img" images/
 cp "$uboot"/rv1106_idblock_v*.img images/idblock.img
 grep -Fx 'export RK_BOOT_MEDIUM=sd_card' mini.mk

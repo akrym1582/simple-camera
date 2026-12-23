@@ -1,5 +1,5 @@
-// 一度の起動で新しい1枚だけを撮る。GPIO と電源制御はここでは行わない。
 #define _GNU_SOURCE
+#include "controls.h"
 #include <stdio.h>
 #include <jpeglib.h>
 #include <errno.h>
@@ -11,6 +11,9 @@
 #include <sys/syscall.h>
 #include <linux/fs.h>
 #include <sys/stat.h>
+#include <sys/vfs.h>
+#include <sys/statvfs.h>
+#include <linux/magic.h>
 #include <unistd.h>
 
 enum { W=2304, H=1296, N=W*H, BYTES=N*3/2 };
@@ -25,6 +28,27 @@ int grab(const char *, unsigned char *, unsigned, unsigned);
 #endif
 
 static unsigned char clamp(int x) { return x<0 ? 0 : x>255 ? 255 : x; }
+
+static int full_range;
+static void pixel(const unsigned char *src,int x,int y,double k,unsigned char *rgb) {
+    const double cx=(W-1)*.5, cy=(H-1)*.5;
+    double dx=x-cx, dy=y-cy;
+    double r2=(dx*dx+dy*dy)/(cx*cx+cy*cy);
+    double scale=(1+k*r2)/(1+(k>0?k:0));
+    double sx=cx+dx*scale, sy=cy+dy*scale;
+    int ix=(int)sx, iy=(int)sy;
+    int nx=ix+(ix<W-1), ny=iy+(iy<H-1);
+    double a=sx-ix, b=sy-iy;
+    int luma=(int)(.5+(1-b)*((1-a)*src[iy*W+ix]+a*src[iy*W+nx])
+          +b*((1-a)*src[ny*W+ix]+a*src[ny*W+nx]));
+    // NV12 は2×2画素に U,V が1組。黒はフルレンジで0、限定レンジで16。
+    int uv=N+((int)(sy+.5)/2)*W+((int)(sx+.5)&~1);
+    int u=src[uv]-128, v=src[uv+1]-128;
+    int c=full_range ? 256*luma : 298*(luma-16);
+    rgb[0]=clamp((c+(full_range?359:409)*v+128)>>8);
+    rgb[1]=clamp((c-(full_range?88:100)*u-(full_range?183:208)*v+128)>>8);
+    rgb[2]=clamp((c+(full_range?454:516)*u+128)>>8);
+}
 
 // 中心からの半径は対角線の半分を1とする。出力側から元画像を逆引きして穴を防ぐ。
 // k=0 は無補正。測定していない係数を機種名から推測しない。
@@ -43,25 +67,8 @@ static void encode(FILE *out, const unsigned char *src, double k) {
     jpeg_start_compress(&jpeg,TRUE);
     // 64 MiB 機なので、RGB 全画面をもう1枚持たず走査線だけ作る。
     unsigned char row[W*3];
-    const double cx=(W-1)*.5, cy=(H-1)*.5;
     for (int y=0;y<H;y++) {
-        for (int x=0;x<W;x++) {
-            double dx=x-cx, dy=y-cy;
-            double r2=(dx*dx+dy*dy)/(cx*cx+cy*cy);
-            double scale=(1+k*r2)/(1+(k>0?k:0));
-            double sx=cx+dx*scale, sy=cy+dy*scale;
-            int ix=(int)sx, iy=(int)sy;
-            int nx=ix+(ix<W-1), ny=iy+(iy<H-1);
-            double a=sx-ix, b=sy-iy;
-            int luma=(int)(.5+(1-b)*((1-a)*src[iy*W+ix]+a*src[iy*W+nx])
-                          +b*((1-a)*src[ny*W+ix]+a*src[ny*W+nx]));
-            // NV12 は2×2画素に U,V が1組。BT.601 の黒は16、無彩色は128。
-            int uv=N+((int)(sy+.5)/2)*W+((int)(sx+.5)&~1);
-            int c=298*(luma-16), u=src[uv]-128, v=src[uv+1]-128;
-            row[x*3]=clamp((c+409*v+128)>>8);
-            row[x*3+1]=clamp((c-100*u-208*v+128)>>8);
-            row[x*3+2]=clamp((c+516*u+128)>>8);
-        }
+        for (int x=0;x<W;x++) pixel(src,x,y,k,row+x*3);
         if (y==H/2 && fault("mid")) _exit(9);
         JSAMPROW line=row;
         jpeg_write_scanlines(&jpeg,&line,1);
@@ -71,7 +78,7 @@ static void encode(FILE *out, const unsigned char *src, double k) {
 }
 
 // 写真専用ディレクトリを排他取得したプロセスだけがこの一時名を使う。
-static int save(int dir, const unsigned char *frame, double k) {
+static int save(int dir, const unsigned char *frame, double k,int announce) {
     const char *tmp=".soc513.pending";
     if (unlink(tmp) && errno!=ENOENT) return 1;
     int fd=open(tmp,O_WRONLY|O_CREAT|O_EXCL|O_NOFOLLOW,0600);
@@ -90,7 +97,7 @@ static int save(int dir, const unsigned char *frame, double k) {
             if (!syscall(SYS_renameat2,dir,tmp,dir,name,RENAME_NOREPLACE)) {
                 if (fault("published")) _exit(9);
                 if (fault("sync") || fsync(dir)) return 3;
-                puts(name);
+                if (announce) puts(name);
                 return 0;
             }
             if (errno!=EEXIST) break;
@@ -100,26 +107,58 @@ static int save(int dir, const unsigned char *frame, double k) {
     return 1;
 }
 
-static int export_one(const char *name) {
+static int export_one(const char *name,int framed) {
     // USB にブロックデバイスを渡さず確定したファイルの内容だけを読む。
     if (strlen(name)!=15 || strncmp(name,"IMG",3) ||
         strspn(name+3,"0123456789")!=8 || strcmp(name+11,".JPG")) return 2;
     int fd=open(name,O_RDONLY|O_NOFOLLOW|O_NONBLOCK);
     struct stat st;
     if (fd<0 || fstat(fd,&st) || !S_ISREG(st.st_mode) || st.st_size<=0) return 1;
+    if (framed && printf("%lld\n",(long long)st.st_size)<0) { close(fd); return 1; }
     char buf[8192];
-    ssize_t n;
-    while ((n=read(fd,buf,sizeof buf))>0)
-        if (fwrite(buf,1,n,stdout)!=(size_t)n) return 1;
-    return n<0 || fflush(stdout);
+    off_t left=st.st_size;
+    while (left>0) {
+        ssize_t n=read(fd,buf,left>(off_t)sizeof buf ? sizeof buf : (size_t)left);
+        if (n<=0 || fwrite(buf,1,n,stdout)!=(size_t)n) { close(fd); return 1; }
+        left-=n;
+    }
+    return close(fd) || fflush(stdout);
 }
+
+// 1回の転送セッション全体で排他。固定長の写真名だけを読み、書込命令は持たない。
+static int transfer(void) {
+    char request[17];
+    if (fputs("READY\n",stdout)<0 || fflush(stdout)) return 1;
+    while (fgets(request,sizeof request,stdin)) {
+        if (strlen(request)!=16 || request[15]!='\n') return 2;
+        request[15]=0;
+        int rc=export_one(request,1);
+        if (rc) return rc;
+    }
+    return ferror(stdin) ? 1 : 0;
+}
+
+static int volume(int dir,const char *path,int readonly) {
+    struct stat dest,dev;
+    struct statfs fs;
+    struct statvfs mount;
+    return !strcmp(path,"/userdata/DCIM") && !fstat(dir,&dest) &&
+        !fstatfs(dir,&fs) && fs.f_type==EXT4_SUPER_MAGIC &&
+        !fstatvfs(dir,&mount) && !!(mount.f_flag&ST_RDONLY)==readonly &&
+        !stat("/dev/mmcblk1p5",&dev) && S_ISBLK(dev.st_mode) && dest.st_dev==dev.st_rdev;
+}
+
+#include "session.h"
 
 int main(int argc,char **argv) {
     if (argc<4 || argc>5) return 2;
+    int streaming=!strcmp(argv[1],"transfer");
+    int run=!strcmp(argv[1],"run");
+    int demo=!strcmp(argv[1],"ram-check");
     int exporting=!strcmp(argv[1],"export");
     int sensor=!strcmp(argv[1],"sensor");
-    if (!exporting && !sensor && strcmp(argv[1],"fixture")) return 2;
-    if (exporting && argc!=4) return 2;
+    if (!streaming && !run && !demo && !exporting && !sensor && strcmp(argv[1],"fixture-full") && strcmp(argv[1],"fixture")) return 2;
+    if ((streaming || exporting) && argc!=4) return 2;
     double k=0;
     if (argc==5) {
         char *end;
@@ -128,26 +167,27 @@ int main(int argc,char **argv) {
     }
     int dir=open(argv[2],O_RDONLY|O_DIRECTORY|O_NOFOLLOW);
     if (dir<0 || flock(dir,LOCK_EX|LOCK_NB)) return 4;
-    if (exporting) return fchdir(dir) ? 1 : export_one(argv[3]);
+    if (streaming) {
+        if (!strcmp(argv[3],"ro")) {
+            if (!volume(dir,argv[2],1)) return 4;
+        } else if (strcmp(argv[3],"fixture") || !strcmp(argv[2],"/userdata/DCIM")) return 2;
+        return fchdir(dir) ? 1 : transfer();
+    }
+    if (exporting) return fchdir(dir) ? 1 : export_one(argv[3],0);
     unsigned char *frame=malloc(BYTES);
     if (!frame) return 1;
-    if (sensor) {
+    full_range=sensor || (run && !strcmp(argv[3],"auto")) || !strcmp(argv[1],"fixture-full");
+    if (sensor || (run && full_range)) {
 #ifdef HOST_TEST
         return 2;
 #else
         // 実機試験でのみ使う明示指定。写真用パーティション以外へ逃がさない。
-        struct stat dest,dev;
-        if (strcmp(argv[2],"/userdata/DCIM") || fstat(dir,&dest) ||
-            stat("/dev/mmcblk1p5",&dev) || !S_ISBLK(dev.st_mode) ||
-            dest.st_dev!=dev.st_rdev || grab(argv[3],frame,W,H)) return 1;
+        if (!volume(dir,argv[2],0) || (sensor && grab(argv[3],frame,W,H))) return 1;
 #endif
-    } else {
-        FILE *input=fopen(argv[3],"rb");
-        if (!input || fread(frame,1,BYTES,input)!=BYTES ||
-            fgetc(input)!=EOF || ferror(input) || fclose(input)) return 1;
-    }
+    } else if (!run && !demo && read_frame(argv[3],frame)) return 1;
+    if (run && !full_range && argv[3][0]!='/') return 2;
     if (fchdir(dir)) return 1;
-    int result=save(dir,frame,k);
+    int result=run || demo ? session(dir,demo?NULL:argv[3],frame,k) : save(dir,frame,k,1);
     free(frame);
     if (result==3) fprintf(stderr,"Published, durability unknown. Check before retry.\n");
     return result;

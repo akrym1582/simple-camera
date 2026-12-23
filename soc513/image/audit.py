@@ -7,9 +7,12 @@ import subprocess
 import tempfile
 import zlib
 
+profile=Path("profile").read_text().strip()
+names={"bench":"BENCH-RAM","inspection":"INSPECTION-ONLY"}
+suffix=names[profile]
 disk = Path("sd_update.img")
 if not disk.exists():
-    disk = Path("SOC513-MiniA-INSPECTION-ONLY.img")
+    disk = Path(f"SOC513-MiniA-{suffix}.img")
 kernel = Path("sysdrv/source/kernel")
 sdk = Path(os.environ["SDK"])
 triple = "arm-rockchip830-linux-uclibcgnueabihf"
@@ -95,6 +98,9 @@ def verify_fit(boot, tmp):
                 require(read("fdtget",dtb,"/"+node,"status")=="disabled",node)
             for node in ["i2c@ff470000/sc3336@30","mmc@ffaa0000"]:
                 require(read("fdtget",dtb,"/"+node,"status")=="okay",node)
+            sensor="/i2c@ff470000/sc3336@30"
+            for key,value in [("name","CMK-OT2119-PC1"),("lens-name","30IRC-F16")]:
+                require(read("fdtget",dtb,sensor,"rockchip,camera-module-"+key)==value,key)
     # Confirm built-in probe in the uncompressed kernel, not just its config.
     require(b"smartsens,sc3336" in (kernel/"arch/arm/boot/Image").read_bytes(), "sensor")
     require("sc3336_probe" in read(triple+"-nm",kernel/"vmlinux"),"probe")
@@ -110,6 +116,12 @@ def verify_root(tmp):
         subprocess.run(["fakeroot","debugfs","-R","rdump / "+str(dest),img],check=True)
         require(not any(p.is_symlink() for p in dest.rglob("*")),name)
     root = tmp/"rootfs"
+    init=(root/"sbin/init").read_bytes()
+    require((b"ram-check" in init)==(profile=="bench"),"init profile")
+    if profile=="bench":
+        require((root/"run").is_dir() and b"/usr/bin/camera" in init,"bench")
+        require(b"/run/control" in init and b"transfer" in init and b"/userdata/DCIM" in init,"session")
+        require(Path("lens-k").read_bytes().strip() in init,"lens coefficient")
     allowed = {"usr/lib/librkaiq.so","lib/libgcc_s.so.1","usr/lib/libstdc++.so.6","lib/ld-uClibc.so.1","sbin/init","usr/bin/camera","lib/libc.so.0","lib/ld-uClibc.so.0",
                "usr/lib/libjpeg.so.9","etc/iqfiles/"+iq}
     require(files(root)==allowed, "unexpected rootfs payload")
@@ -129,7 +141,8 @@ def verify_root(tmp):
     for path in ["sbin/init","usr/bin/camera"]:
         require(os.access(root/path,os.X_OK),path)
         require("/lib/ld-uClibc.so.0" in read("readelf","-l",root/path),path)
-    Path("manifest.txt").write_text("SOC5.13 EXPERIMENTAL Mini A TF, no hardware startup\n" +
+    Path("manifest.txt").write_text(f"SOC5.13 EXPERIMENTAL Mini A TF {suffix}, no hardware startup\n" +
+        "lens_k="+Path("lens-k").read_text().strip()+"\n"+
         "SDK 824b817f889c2cbff1d48fcdb18ab494a68f69d1\n" +
         "".join(hashlib.sha256(p.read_bytes()).hexdigest()+"  "+str(p.relative_to(tmp))+"\n"
                 for p in sorted(tmp.rglob("*")) if p.is_file()))

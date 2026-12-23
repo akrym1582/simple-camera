@@ -5,10 +5,16 @@ T = arm-rockchip830-linux-uclibcgnueabihf
 J = $(SDK)/project/app/component/third_libs
 A = $(SDK)/media/isp/release_camera_engine_rkaiq_rv1106_$(T)
 H = $(A)/include/rkaiq
-build/camera: camera.c
+build/camera: camera.c controls.h session.h
 	mkdir -p build
 	$(CC) $(CPPFLAGS) $(FLAGS) -DHOST_TEST $< $(LDLIBS) -lm -o $@
 test: build/camera
+	$(CC) $(FLAGS) test_layout.c -o build/test_layout
+	build/test_layout
+	$(CC) $(FLAGS) -fsyntax-only graph.c
+	$(CC) $(FLAGS) -DLENS_K='"0.000000000"' -fsyntax-only image/bench-init.c
+	bash -n image/build.sh
+	python3 -m py_compile image/audit.py
 	python3 test.py
 	python3 -m unittest -v test_fit
 arm:
@@ -16,5 +22,5 @@ arm:
 	mkdir -p build
 	$(SDK)/tools/linux/toolchain/$(T)/bin/$(T)-gcc $(FLAGS) -I$(J)/include/libjpeg9 \
 		$(foreach path,. common algos uAPI2 xcore iq_parser iq_parser_v2,-isystem $(H)/$(path)) \
-		camera.c sensor.c -L$(J)/lib/$(T) -L$(A)/lib -lrkaiq -ljpeg -lm -o build/camera-arm
+		camera.c sensor.c graph.c -L$(J)/lib/$(T) -L$(A)/lib -lrkaiq -ljpeg -lm -o build/camera-arm
 	readelf -d build/camera-arm | grep NEEDED
