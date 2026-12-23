@@ -1,0 +1,2 @@
+(sym_lib_table
+ (version 7)(lib (name "M513")(type "KiCad")(uri "${KIPRJMOD}/M513.kicad_sym")(options "")(descr "M513 local symbols")))

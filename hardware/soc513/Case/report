@@ -1,0 +1,23 @@
+Part | closed positive manifold | shell count | cm3
+01_Front True 1 66.12
+02_Back True 1 24.97
+03_Grip True 1 15.02
+04_Ring True 1 7.66
+05_Mode True 1 0.28
+06_Prev True 1 0.28
+07_Next True 1 0.28
+08_TopKey True 1 0.56
+09_SwitchSeat True 1 0.54
+Total polymer volume cm3 115.71
+Overlap test, mm3. Nominal geometry, nonzero results above 0.001 only.
+FFC length / tangent / wall clearance / free straight Mini end 50.8 0.728 2.178 3.102
+FFC length / tangent / wall clearance / free straight Mini end 50 1.128 2.578 2.702
+Alternate length 50 front housing overlap mm3 0.0
+FFC length / tangent / wall clearance / free straight Mini end 55 -1.372 0.078 5.202
+Alternate length 55 front housing overlap mm3 0.0
+FFC length / tangent / wall clearance / free straight Mini end 60 -3.872 -2.422 7.702
+[[-10.60000038  36.25        18.18330002]
+ [ -8.5         46.75        28.81669998]]
+Alternate length 60 front housing overlap mm3 26.972
+Checks 3353 Issues 0
+Simplified envelopes only. Excludes fasteners, wiring, plugs, actual 3D component details, tolerances and print distortion.
