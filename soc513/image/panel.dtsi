@@ -1,0 +1,10 @@
+// M513 は送信専用。標準の MISO (1_C3) は BL、汎用 fbtft の BL は USB_NDET と競合する。
+&spi0 {
+    status = "okay";
+    pinctrl-0 = <&spi0m0_clk &spi0m0_mosi &spi0m0_cs0>;
+    /delete-node/ fbtft@0;
+    spidev@0 {
+        status = "okay";
+        spi-max-frequency = <4000000>;
+    };
+};

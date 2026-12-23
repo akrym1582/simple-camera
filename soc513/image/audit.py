@@ -8,7 +8,7 @@ import tempfile
 import zlib
 
 profile=Path("profile").read_text().strip()
-names={"bench":"BENCH-RAM","inspection":"INSPECTION-ONLY"}
+names={"panel":"PANEL-LAB","bench":"BENCH-RAM","inspection":"INSPECTION-ONLY"}
 suffix=names[profile]
 disk = Path("sd_update.img")
 if not disk.exists():
@@ -61,12 +61,28 @@ def verify_pins(dtb):
                 raise ValueError(node["name"])
             if set(zip(values[::4], values[1::4])) & pads:
                 groups[cells(node["phandle"])[0]] = node["name"]
+    if profile=="panel":
+        specs={"spi0m0-clk":[1,17,4],"spi0m0-mosi":[1,18,6],"spi0m0-cs0":[1,16,4]}
+        for node in nodes:
+            if node["name"] in specs:
+                pins=cells(node["rockchip,pins"])
+                require(len(pins)==4 and pins[:3]==specs[node["name"]],"unexpected SPI mux")
+    claimed=set()
     for node in nodes:
         if any(n.get("status", '"okay"') not in ('"ok"', '"okay"') for n in node["parents"]+[node]):
             continue
         for pin in cells(node.get("pinctrl-0", "")):
             if pin in groups:
-                raise ValueError((node["name"], groups[pin]))
+                if profile=="panel" and node["name"]=="spi@ff500000":
+                    claimed.add(groups[pin])
+                else:
+                    raise ValueError((node["name"], groups[pin]))
+    if profile=="panel":
+        require(claimed=={"spi0m0-clk","spi0m0-mosi","spi0m0-cs0"},"SPI0 pin ownership")
+        path="/spi@ff500000"
+        require(read("fdtget","-l",dtb,path)=="spidev@0","sole CS0")
+        require(read("fdtget",dtb,path+"/spidev@0","compatible")=="rockchip,spidev","spidev")
+        require(read("fdtget",dtb,path+"/spidev@0","status")=="okay","SPI enabled")
 
 
 def verify_fit(boot, tmp):
@@ -95,7 +111,8 @@ def verify_fit(boot, tmp):
             require("root=/dev/mmcblk1p6 " in read("fdtget",dtb,"/chosen","bootargs"),"root")
             for node in ["ethernet@ffa80000","spi@ffac0000","fiq-debugger","usbdrd","pwm@ff490000","pwm@ff490020","pwm@ff490030","serial@ff4e0000",
                          "spi@ff500000","mmc@ff9a0000","pwm@ff350020","pwm@ff360000","pwm@ff360010"]:
-                require(read("fdtget",dtb,"/"+node,"status")=="disabled",node)
+                expected_status="okay" if profile=="panel" and node=="spi@ff500000" else "disabled"
+                require(read("fdtget",dtb,"/"+node,"status")==expected_status,node)
             for node in ["i2c@ff470000/sc3336@30","mmc@ffaa0000"]:
                 require(read("fdtget",dtb,"/"+node,"status")=="okay",node)
             sensor="/i2c@ff470000/sc3336@30"
@@ -117,8 +134,13 @@ def verify_root(tmp):
         require(not any(p.is_symlink() for p in dest.rglob("*")),name)
     root = tmp/"rootfs"
     init=(root/"sbin/init").read_bytes()
-    require((b"ram-check" in init)==(profile=="bench"),"init profile")
-    if profile=="bench":
+    require((b"ram-check" in init)==(profile!="inspection"),"init profile")
+    if profile=="panel":
+        identity=Path("photo-id").read_text().strip()
+        require(identity.encode() in init and b"soc513.lab=" in init,"supervisor")
+        require(read("blkid","-p","-s","UUID","-o","value",tmp/"userdata.img")==identity,"UUID")
+        require(b"soc513.lab=" not in (tmp/"env.img").read_bytes()+(tmp/"selected.dtb").read_bytes(),"default off")
+    if profile!="inspection":
         require((root/"run").is_dir() and b"/usr/bin/camera" in init,"bench")
         require(b"/run/control" in init and b"transfer" in init and b"/userdata/DCIM" in init,"session")
         require(Path("lens-k").read_bytes().strip() in init,"lens coefficient")

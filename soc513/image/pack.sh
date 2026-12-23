@@ -1,6 +1,7 @@
 #!/bin/bash
 # Inputs produced by image/build.sh. Never takes an output device or disk path.
 set -euo pipefail
+umask 022
 t=arm-rockchip830-linux-uclibcgnueabihf
 kernel=sysdrv/source/kernel
 uboot=sysdrv/source/uboot/u-boot
@@ -22,14 +23,30 @@ cp -L brmin/target/lib/libstdc++.so.6 root/usr/lib/
 chmod 644 root/etc/iqfiles/* root/lib/* root/usr/lib/*
 cp camera-arm root/usr/bin/camera
 init=init.c
-if [[ $(cat profile) == bench ]]; then
+if [[ $(cat profile) != inspection ]]; then
     grep -Fx CONFIG_TMPFS=y "$kernel/.config"
     mkdir root/run root/sys
     init=bench-init.c
 fi
 k=$(cat lens-k)
 [[ "$k" =~ ^-?0[.][0-9]{9}$ ]] || exit 2
-"$t-gcc" -Os -Wall -Werror "-DLENS_K=\"$k\"" "$init" -o root/sbin/init
+extra=()
+opts=()
+if [[ $(cat profile) == panel ]]; then
+    for setting in SPI_ROCKCHIP SPI_SPIDEV GPIO_CDEV_V1; do
+        grep -Fx "CONFIG_$setting=y" "$kernel/.config"
+    done
+    python3 - <<'ID'
+import uuid
+from pathlib import Path
+value=uuid.uuid4()
+Path("photo-id").write_text(str(value))
+Path("identity.h").write_text('#define PHOTO_ID "'+str(value)+'"\n#define PHOTO_UUID {'+
+                              ','.join(map(str,value.bytes))+'}\n')
+ID
+    extra=(-DPANEL -include identity.h panel.c)
+fi
+"$t-gcc" "${extra[@]}" -Os -Wall -Werror "-DLENS_K=\"$k\"" "$init" -o root/sbin/init
 cp "$kernel/boot.img" "$uboot/uboot.img" images/
 cp "$uboot"/rv1106_idblock_v*.img images/idblock.img
 grep -Fx 'export RK_BOOT_MEDIUM=sd_card' mini.mk
@@ -44,7 +61,8 @@ mkenvimage -s 32768 -p 0 -o images/env.img images/.env.txt
 for pair in 'root rootfs 32' 'data userdata 256'; do
     read -r dir name size <<< "$pair"
     truncate -s "${size}M" "images/$name.img"
-    fakeroot mke2fs -q -t ext4 -d "$dir" -L "$name" -E root_owner=0:0 "images/$name.img"
+    if [[ $dir == data && $(cat profile) == panel ]]; then opts=(-U "$(cat photo-id)"); fi
+    fakeroot mke2fs "${opts[@]}" -q -t ext4 -d "$dir" -L "$name" -E root_owner=0:0 "images/$name.img"
 done
 python3 "$SDK/tools/linux/Linux_Pack_Firmware/lf_blkenvpackage" --trim -i images -o sd_update.img
 python3 audit.py

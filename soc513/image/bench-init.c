@@ -29,6 +29,9 @@ static int start(void) {
         stat("/run/lcd",&lcd) || lcd.st_size!=320*240*2*3) return 1;
     return 0;
 }
+#ifdef PANEL
+#include "media.h"
+#else
 // 試験監督プロセスとの境界。対象機の端子・電源・カードを確認していないため
 // 本イメージに送信側は含めない。USB・シリアル・外部の入力を直接読まない。
 static void supervisor(void) {
@@ -62,13 +65,18 @@ static void supervisor(void) {
         }
     }
 }
+#endif
 int main(void) {
     if (getpid()!=1) return 1;
     umask(077);
     int rc=start();
     int fd=open(rc?"/run/failed":"/run/passed",O_CREAT|O_EXCL|O_WRONLY,0600);
     if (fd>=0) close(fd);
+#ifdef PANEL
+    if (!rc) lab();
+#else
     if (!rc) supervisor();
+#endif
     // 電源回路を触らず停止。失敗時の連続再起動を避ける。
     for (;;) pause();
 }

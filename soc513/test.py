@@ -76,6 +76,33 @@ class Photos(unittest.TestCase):
         self.call(self.raw)
         self.assertTrue((self.root/"IMG00000002.JPG").exists())
 
+    def test_rear(self):
+        # 開始時ホールド、モード、前の長押し、次、上面で撮影待ちに戻る。
+        self.call(self.raw)
+        self.raw.write_bytes(bytes([45])*(W*H)+bytes([128])*(W*H//2))
+        self.call(self.raw)
+        out=self.run_keys("0 2 0\n10 0 0\n20 2 0\n30 0 0\n40 4 0\n100 4 0\n110 0 0\n"
+                          "120 8 0\n130 0 0\n140 1 0\n200 0 0\n250 1 0\n2250 1 0\n")
+        n=320*240*2
+        self.assertEqual(len(out),5*n)
+        self.assertEqual(out[n:2*n],out[3*n:4*n])
+        self.assertNotEqual(out[n:2*n],out[2*n:3*n])
+        self.assertEqual(out[:n],out[4*n:])
+        self.assertEqual(len(list(self.root.glob("*.JPG"))),2)
+
+    def test_broken_gallery(self):
+        n=320*240*2
+        keys="0 0 0\n10 2 0\n20 0 0\n30 4 0\n40 0 0\n50 2 0\n60 0 1\n"
+        out=self.run_keys(keys)
+        self.assertEqual(out[n:3*n],bytes(2*n))
+        self.call(self.raw)
+        bad=self.root/"IMG00000002.JPG"
+        bad.write_bytes(b"damaged")
+        out=self.run_keys(keys)
+        self.assertEqual(out[n+120*640:n+120*640+2],b"\xf8\0")
+        self.assertNotEqual(out[2*n:3*n],bytes(n))
+        self.assertEqual(bad.read_bytes(),b"damaged")
+
     def test_guards(self):
         # Wrong volume must fail before any media or camera call.
         self.call("auto",mode="run",code=1 if "CAMERA" in os.environ else 2)

@@ -153,7 +153,9 @@ static int volume(int dir,const char *path,int readonly) {
 int main(int argc,char **argv) {
     if (argc<4 || argc>5) return 2;
     int streaming=!strcmp(argv[1],"transfer");
-    int run=!strcmp(argv[1],"run");
+    int panel=!strcmp(argv[1],"panel");
+    if (panel && (getppid()!=1 || strcmp(argv[3],"auto"))) return 2;
+    int run=panel || !strcmp(argv[1],"run");
     int demo=!strcmp(argv[1],"ram-check");
     int exporting=!strcmp(argv[1],"export");
     int sensor=!strcmp(argv[1],"sensor");
@@ -187,7 +189,14 @@ int main(int argc,char **argv) {
     } else if (!run && !demo && read_frame(argv[3],frame)) return 1;
     if (run && !full_range && argv[3][0]!='/') return 2;
     if (fchdir(dir)) return 1;
+#ifndef HOST_TEST
+    panel_enabled=panel;
+    if (panel && panel_start()) { panel_stop(); return 1; }
+#endif
     int result=run || demo ? session(dir,demo?NULL:argv[3],frame,k) : save(dir,frame,k,1);
+#ifndef HOST_TEST
+    if (panel && panel_stop() && !result) result=1;
+#endif
     free(frame);
     if (result==3) fprintf(stderr,"Published, durability unknown. Check before retry.\n");
     return result;
