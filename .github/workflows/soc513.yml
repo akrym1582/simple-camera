@@ -17,7 +17,7 @@ jobs:
           persist-credentials: false
       - run: |
           sudo apt-get update
-          sudo apt-get install -y build-essential libjpeg-dev python3-pil
+          sudo apt-get install -y build-essential libjpeg-dev python3-pil python3-venv
       - run: |
           export PATH=/usr/bin:/bin
           make -C soc513 test
@@ -26,7 +26,7 @@ jobs:
           python3 Tests/model.py
           cmp timing.csv Tests/timing.csv
           python3 -m venv "$RUNNER_TEMP/mesh"
-          "$RUNNER_TEMP/mesh/bin/pip" install trimesh manifold3d numpy scipy
+          "$RUNNER_TEMP/mesh/bin/pip" install trimesh==5.2.6 manifold3d==4.0.0 numpy==2.3.5 scipy==1.17.0
           cd Case
           "$RUNNER_TEMP/mesh/bin/python" verify_case.py | tee "$RUNNER_TEMP/mesh.log"
           grep -Fx 'Checks 3353 Issues 0' "$RUNNER_TEMP/mesh.log"

@@ -55,7 +55,10 @@ J5 に VBUS が来ると撮影完了を待たず電池の主経路を切断。MI
 sha256sum -c SHA256SUMS
 (cd M513 && python3 verify.py && kicad-cli sch erc -o /tmp/m513-erc M513.kicad_sch && kicad-cli pcb drc --schematic-parity -o /tmp/m513-drc M513.kicad_pcb)
 (cd Case && python3 verify_case.py)
-(cd Tests && python3 model.py)
+t=$(mktemp -d)
+cp Tests/model.py "$t"
+(cd "$t" && python3 model.py)
+cmp "$t/timing.csv" Tests/timing.csv
 ```
 
 ケース検査は trimesh、numpy、scipy、manifold3d が必要です。STL 9点、簡略包絡3353組で問題0。ねじ、実配線、公差、ランナーの造形審査は含みません。電源モデル28条件で付属表を再現。理想放電の計算です。[Mini 回路図](https://files.luckfox.com/wiki/Luckfox-Pico/PDF/Luckfox%20Pico%20Mini_pub_sch.pdf)・[TPS2553](https://www.ti.com/product/TPS2553)も照合してください。

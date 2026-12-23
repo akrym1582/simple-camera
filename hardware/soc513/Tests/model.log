@@ -1,0 +1,4 @@
+R26 current-limit design band 343.3 to 439.4 mA
+Nominal trip 0.1980 V, dwell 30.95 ms
+Assumed trip range 0.12132490671284993 0.29588147930661485
+28 cases pass, including inhibited enable at 500 and 1000 uA.
