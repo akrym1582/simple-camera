@@ -1,0 +1,32 @@
+name: SOC513 offline
+on:
+  pull_request:
+    paths:
+      - 'soc513/**'
+      - 'hardware/soc513/**'
+      - '.github/workflows/soc513.yml'
+permissions:
+  contents: read
+jobs:
+  host:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v6
+        with:
+          persist-credentials: false
+      - run: |
+          sudo apt-get update
+          sudo apt-get install -y build-essential libjpeg-dev python3-pil
+      - run: |
+          export PATH=/usr/bin:/bin
+          make -C soc513 test
+          cd hardware/soc513
+          sha256sum -c SHA256SUMS
+          python3 Tests/model.py
+          cmp timing.csv Tests/timing.csv
+          python3 -m venv "$RUNNER_TEMP/mesh"
+          "$RUNNER_TEMP/mesh/bin/pip" install trimesh manifold3d numpy scipy
+          cd Case
+          "$RUNNER_TEMP/mesh/bin/python" verify_case.py | tee "$RUNNER_TEMP/mesh.log"
+          grep -Fx 'Checks 3353 Issues 0' "$RUNNER_TEMP/mesh.log"

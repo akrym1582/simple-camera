@@ -1,0 +1,15 @@
+#include "rv1103g-luckfox-pico-mini.dts"
+/ {
+    /delete-node/ dht11_sensor;
+    /delete-node/ leds;
+    chosen { bootargs = "root=/dev/mmcblk1p6 rootfstype=ext4 ro rootwait rk_dma_heap_cma=24M"; };
+};
+&sfc { status = "disabled"; };
+&sc4336 { status = "disabled"; };
+&sc530ai { status = "disabled"; };
+&usbdrd_dwc3 { status = "disabled"; };
+&usbdrd { status = "disabled"; };
+&fiq_debugger { status = "disabled"; };
+&acodec { status = "disabled"; };
+&acodec_sound { status = "disabled"; };
+&i2s0_8ch { status = "disabled"; };

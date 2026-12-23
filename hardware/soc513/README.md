@@ -59,3 +59,20 @@ sha256sum -c SHA256SUMS
 ```
 
 ケース検査は trimesh、numpy、scipy、manifold3d が必要です。STL 9点、簡略包絡3353組で問題0。ねじ、実配線、公差、ランナーの造形審査は含みません。電源モデル28条件で付属表を再現。理想放電の計算です。[Mini 回路図](https://files.luckfox.com/wiki/Luckfox-Pico/PDF/Luckfox%20Pico%20Mini_pub_sch.pdf)・[TPS2553](https://www.ti.com/product/TPS2553)も照合してください。
+
+### ケースを再検査する場合
+
+原本とは別の空ディレクトリに Case と M513 をコピーします。Case 内で CadQuery 2.7.0 の環境から `python body.py`、`python asm.py` の順に実行します。Print と STEP を上書きするため、コピー以外では実行しません。組立は造形9部品のみです。原本と再生成 STEP は各部品1ソリッド、組立9ソリッドで有効、体積差は各0.001 mm³未満でした。STL は7点バイト一致、前殻とグリップは外接寸法一致、三角形数はそれぞれ 28174→28198、80780→34586、体積差の絶対値は約0.00013、2.456 mm³。面形状の完全一致や造形公差は未確認です。ランナーは別原本で自動生成しません。上記3353組は配布元の Print を対象にした結果です。
+
+### Mini A のピンを照合する
+
+[固定 SDK の Mini A/B 表](https://github.com/LuckfoxTECH/luckfox-pico/blob/824b817f889c2cbff1d48fcdb18ab494a68f69d1/project/cfg/BoardConfig_IPC/overlay/overlay-luckfox-config/usr/bin/luckfox-config#L66-L80)、Mini 回路図の H2、[M513 ネット](M513/parts.json) の順にピン番号を突合しました。GPIO バンク名で示し、Linux の通し番号を仮定しません。
+
+| J3 | パッド（左から順） | 注意 |
+|---|---|---|
+| 6〜11 | 1_C0、1_C1、1_C2、1_C3、1_C4、1_C5 | LCD。1_C3 を BL として使うため SPI0 標準 MISO との重複に注意 |
+| 12〜15 | 1_D0、1_D1、1_D2、1_D3 | モード、前、次、上面キー。背面は GND に落とす接点 |
+| 16〜18 | 1_C6、1_C7、0_A4 | HOLD、LED、USB_NDET。DHT11 が 1_C7 を使う上流設定を除外。0_A4 は内部プルアップ必須、Low で USB 側 |
+| 20 | 4_C1 / SARADC_IN1 | R6 220 kΩ と R7 100 kΩ で SUP の約31.25%。電池残量の校正は未実施 |
+
+D3 は端子1が MINI5（カソード）、2が SAFE。向きと実装品の帯を照合します。U5 の1は VBUS_SENSE、2 GND、3 PASS、4 FAULT 未接続、5 ILIM、6 SAFE。合成した DTB の既定 pinctrl 参照検査だけではリセット時のレベル、ブートローダー、GPIO の動的要求や実動作を保証できません。
