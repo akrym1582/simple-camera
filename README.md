@@ -1,6 +1,16 @@
 # KidsCamera
 
-使う基板とカメラに合わせて、どちらかのガイドを選んでください。**両版とも試作段階で、発注は保留中です。**
+## 主候補　Rev.SOC5.13（試作・発注保留）
+
+**[初めに読む　部品・組立・配線図](hardware/soc513/README.md) ｜ [Mini A 用 Linux と撮影ソフト](soc513/README.md)**
+
+Luckfox Pico Mini A ＋ SC3336 B、2インチ液晶、単3形ニッケル水素電池3本。実機未検証です。USB を PC に挿すと給電が切り替わり、書込中の写真を失う可能性があります。**PC 直結、通電、実カード書込、子どもの使用は保留**です。
+
+![SOC5.13 外観と操作部](hardware/soc513/fig/view-1.png)
+
+## 別案・旧版の入口
+
+以下の Pi 用手順・SD 像や以前の Pico Pro 用設計は Mini A に流用できません。[構成比較の独立した検討資料](https://github.com/akrym1582/simple-camera/pull/19) も参照できます。
 
 ## 高画質版
 

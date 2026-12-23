@@ -1,0 +1,19 @@
+digraph G {
+graph [bgcolor="#f8fafc",pad=.32,nodesep=.34,ranksep=.47,fontname="Noto Sans CJK JP",label="Rev.SOC5.13     |     USB接続時の給電切り替え    （設計値）",labelloc=t,fontsize=19,fontcolor="#163553"]
+node [shape=box,style="rounded,filled",fontname="Noto Sans CJK JP",fontsize=12,margin="0.18,0.11",color="#a3bfd5",fillcolor="#e5f1fc",fontcolor="#15334e"]
+edge [fontname="Noto Sans CJK JP",fontsize=10,color="#4d6c84",arrowsize=.65]
+bat[label="単3形 NiMH × 3\nF1・Q1・Q2"]
+boost[label="U1   5 V昇圧\nTPS61023"]
+b[label="電池側 Q9 / Q10\n逆直列MOSFET"]
+u[label="外部 USB-C   J5\nVBUS供給開始",fillcolor="#d9f4e9"]
+off[label="Q5・Q7・Q8\n電池給電を遮断",fillcolor="#ffead2"]
+d[label="U3   MAX809S\n初期遅延",fillcolor="#d9f4e9"]
+comp[label="U4A   放電を確認\nMINI5 ≲ 0.20 V",fillcolor="#ffead2"]
+timer[label="U4B   低電圧の継続\n公称 約31 ms",fillcolor="#ffead2"]
+usb[label="U5   TPS2553\n電流制限 68 kΩ設定",fillcolor="#d9f4e9"]
+di[label="D3   SS14\n逆流抑制",fillcolor="#d9f4e9"]
+m[label="MINI5  →  Mini A\nR16・R17で放電",fillcolor="#244764",fontcolor=white]
+cpu[label="J3.18 で USB を識別\n読出し専用 MTP"]
+bat->boost->b->m;u->off;off->b[label=" OFF",color="#b35b30",style=dashed];off->boost[style=dashed,color="#b35b30"];u->d;d->comp[style=dashed,label=" 判定許可"];comp->timer[style=dashed];timer->usb[style=dashed,label=" EN"];timer->comp[style=dashed,label=" Q13 保持",constraint=false];u->usb->di->m;m->cpu;m->comp[constraint=false,label=" 電圧監視",style=dashed,color="#ba522f"]
+{rank=same;bat;u}
+}
