@@ -2,7 +2,7 @@
 
 ## 主候補　Rev.SOC5.13（試作・発注保留）
 
-**[初めに読む　部品・組立・配線図](hardware/soc513/README.md) ｜ [Mini A 用 Linux と撮影ソフト](soc513/README.md)**
+**[初めに読む　部品・組立・配線図](hardware/soc513/README.md) ｜ [Mini A 用 Linux と撮影ソフト](soc513/README.md) ｜ [シャッターと液晶の模擬試験](soc513/BENCH.md)**
 
 Luckfox Pico Mini A ＋ SC3336 B、2インチ液晶、単3形ニッケル水素電池3本。実機未検証です。USB を PC に挿すと給電が切り替わり、書込中の写真を失う可能性があります。**PC 直結、通電、実カード書込、子どもの使用は保留**です。
 

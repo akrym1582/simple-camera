@@ -11,10 +11,11 @@ build/camera: camera.c controls.h session.h
 test: build/camera
 	$(CC) $(FLAGS) test_layout.c -o build/test_layout
 	build/test_layout
-	$(CC) $(FLAGS) -fsyntax-only graph.c
+	$(CC) $(FLAGS) test_graph.c -o build/test_graph
+	build/test_graph
 	$(CC) $(FLAGS) -DLENS_K='"0.000000000"' -fsyntax-only image/bench-init.c
 	bash -n image/build.sh
-	python3 -m py_compile image/audit.py
+	python3 -m py_compile image/audit.py image/check_media.py
 	python3 test.py
 	python3 -m unittest -v test_fit
 arm:
