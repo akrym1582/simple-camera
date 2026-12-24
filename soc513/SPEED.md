@@ -39,11 +39,13 @@
 
 ## 比較の再現
 
-共通ガイドの make test 後、soc513 で実行。旧ソースがない浅い clone では先に履歴が必要です。既存の写真や実カードは使いません。
+共通ガイドの make test 後、soc513 で実行。浅い clone で比較元がない場合だけ GitHub から対象コミットを取得します。既存の写真や実カードは使いません。
 
 ```sh
 t=$(mktemp -d)
-git archive f10715a41597e84688544828cfc4d92b1cd2aa3f:soc513 | tar -x -C "$t"
+base=f10715a41597e84688544828cfc4d92b1cd2aa3f
+git cat-file -e "$base^{commit}" 2>/dev/null || git fetch --depth=1 origin "$base"
+git -C .. archive "$base:soc513" | tar -x -C "$t"
 make -C "$t" build/camera
 python3 bench_photo.py "$t/build/camera" build/camera
 python3 -c 'from test import fixture; import sys; sys.stdout.buffer.write(fixture())' > "$t/bar"
