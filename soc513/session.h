@@ -85,9 +85,15 @@ static int session(int dir,const char *input,unsigned char *frame,double k) {
         if (a==TAKE) {
             int rc=save(dir,frame,k,0);
             if (rc) return rc;
+        }
+        if (display(frame,k,a==TAKE)) return 1;
+        if (a==TAKE) {
+            // 取得・同期・描画時間は確認の1秒に含めない。模擬入力は仮想時刻を維持。
+#ifndef HOST_TEST
+            if (panel_enabled && panel_now(&ms)) return 1;
+#endif
             c.phase=REVIEW;
             c.reviewed=ms;
         }
-        if (display(frame,k,a==TAKE)) return 1;
     }
 }

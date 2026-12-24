@@ -112,6 +112,10 @@ int panel_sample(unsigned long long *ms,int *key,int *usb) {
         stable=previous==*key ? stable+1 : 1;
         previous=*key;
     }
+    return panel_now(ms);
+}
+
+int panel_now(unsigned long long *ms) {
     struct timespec t;
     if (clock_gettime(CLOCK_MONOTONIC,&t)) return 1;
     *ms=(unsigned long long)t.tv_sec*1000+t.tv_nsec/1000000;

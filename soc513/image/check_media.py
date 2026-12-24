@@ -54,7 +54,7 @@ def verify(dtb, iq):
 
 
 def audit(out):
-    paths=list(out.glob("SOC513-MiniA-*.img"))
+    paths=list(out.glob("SOC51[36]-MiniA-*.img"))
     check(len(paths)==1 and paths[0].is_file() and not paths[0].is_symlink(),"regular file")
     expected={name:digest for digest,name in
               (line.split("  ",1) for line in (out/"manifest.txt").read_text().splitlines()

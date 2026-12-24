@@ -5,10 +5,11 @@ work=$1
 test -d "$work/brmin/target"
 case "${PROFILE:-inspection}" in
     inspection) name=SOC513-MiniA-INSPECTION-ONLY ;;
-    panel) name=SOC513-MiniA-PANEL-LAB ;;
+    panel) name=SOC${BOARD:-513}-MiniA-PANEL-LAB ;;
     bench) name=SOC513-MiniA-BENCH-RAM ;;
     *) exit 2 ;;
 esac
+echo "${BOARD:-513}" > "$work/board"
 echo "${PROFILE:-inspection}" > "$work/profile"
 echo 0.000000000 > "$work/lens-k"
 if [[ -n "${CALIBRATION_CSV:-}" ]]; then

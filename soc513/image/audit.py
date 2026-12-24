@@ -7,12 +7,13 @@ import subprocess
 import tempfile
 import zlib
 
+board=Path("board").read_text().strip()
 profile=Path("profile").read_text().strip()
 names={"panel":"PANEL-LAB","bench":"BENCH-RAM","inspection":"INSPECTION-ONLY"}
 suffix=names[profile]
 disk = Path("sd_update.img")
 if not disk.exists():
-    disk = Path(f"SOC513-MiniA-{suffix}.img")
+    disk = Path(f"SOC{board}-MiniA-{suffix}.img")
 kernel = Path("sysdrv/source/kernel")
 sdk = Path(os.environ["SDK"])
 triple = "arm-rockchip830-linux-uclibcgnueabihf"
@@ -107,6 +108,11 @@ def verify_fit(boot, tmp):
             require("dht11_sensor" not in read("fdtget","-l",dtb,"/").split(), "DHT11")
             for node in ["sc4336@30","sc530ai@30"]:
                 require(read("fdtget",dtb,"/i2c@ff470000/"+node,"status")=="disabled",node)
+            require(board=="513" or (board=="516" and profile=="panel"),"revision")
+            if board=="516":
+                require(read("fdtget",dtb,"/","kidscamera-revision")=="M516","M516 DTB")
+            else:
+                require("kidscamera-revision" not in read("fdtget","-p",dtb,"/").split(),"old DTB")
             verify_pins(dtb)
             require("root=/dev/mmcblk1p6 " in read("fdtget",dtb,"/chosen","bootargs"),"root")
             for node in ["ethernet@ffa80000","spi@ffac0000","fiq-debugger","usbdrd","pwm@ff490000","pwm@ff490020","pwm@ff490030","serial@ff4e0000",
@@ -137,9 +143,10 @@ def verify_root(tmp):
     require((b"ram-check" in init)==(profile!="inspection"),"init profile")
     if profile=="panel":
         identity=Path("photo-id").read_text().strip()
-        require(identity.encode() in init and b"soc513.lab=" in init,"supervisor")
+        require(identity.encode() in init and f"soc{board}.lab=".encode() in init,"supervisor")
         require(read("blkid","-p","-s","UUID","-o","value",tmp/"userdata.img")==identity,"UUID")
-        require(b"soc513.lab=" not in (tmp/"env.img").read_bytes()+(tmp/"selected.dtb").read_bytes(),"default off")
+        for rev in ("513","516"):
+            require(f"soc{rev}.lab=".encode() not in (tmp/"env.img").read_bytes()+(tmp/"selected.dtb").read_bytes(),"default off")
     if profile!="inspection":
         require((root/"run").is_dir() and b"/usr/bin/camera" in init,"bench")
         require(b"/run/control" in init and b"transfer" in init and b"/userdata/DCIM" in init,"session")
@@ -163,7 +170,7 @@ def verify_root(tmp):
     for path in ["sbin/init","usr/bin/camera"]:
         require(os.access(root/path,os.X_OK),path)
         require("/lib/ld-uClibc.so.0" in read("readelf","-l",root/path),path)
-    Path("manifest.txt").write_text(f"SOC5.13 EXPERIMENTAL Mini A TF {suffix}, no hardware startup\n" +
+    Path("manifest.txt").write_text(f"SOC5.{board[1:]} EXPERIMENTAL Mini A TF {suffix}, no hardware startup\n" +
         "lens_k="+Path("lens-k").read_text().strip()+"\n"+
         "SDK 824b817f889c2cbff1d48fcdb18ab494a68f69d1\n" +
         "".join(hashlib.sha256(p.read_bytes()).hexdigest()+"  "+str(p.relative_to(tmp))+"\n"
