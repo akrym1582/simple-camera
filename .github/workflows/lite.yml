@@ -1,0 +1,25 @@
+name: Lite offline capture
+on:
+  pull_request:
+    paths:
+      - 'lite/**'
+      - '.github/workflows/lite.yml'
+      - 'hardware/lite/l3-a3-p32a2/**'
+permissions:
+  contents: read
+jobs:
+  lite-host:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 8
+    steps:
+      - uses: actions/checkout@v6
+        with:
+          persist-credentials: false
+      - run: |
+          sudo apt-get update
+          sudo apt-get install -y build-essential libjpeg-dev python3-pil python3-paramiko openssh-client
+      - working-directory: lite
+        run: |
+          export PATH=/usr/bin:/bin
+          make test
+          python3 test_transfer.py

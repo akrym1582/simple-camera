@@ -22,7 +22,7 @@ Raspberry Pi Zero 2 W ＋ Camera Module 3（標準画角・IMX708）
 
 Luckfox Pico Pro（LAN 端子付き）＋ MIS5001 A
 
-[P3.2A2 基板・L3 A3 ケースの初心者向け注文・組立ガイド](hardware/lite/l3-a3-p32a2/README.md) ｜ [PC で設計データを検査する](hardware/lite/l3-a3-p32a2/VERIFY.md)
+[廉価版を PC で試す・必要な部品と完成までの流れ](lite/README.md) ｜ [P3.2A2 基板・L3 A3 ケースの初心者向け注文・組立ガイド](hardware/lite/l3-a3-p32a2/README.md) ｜ [PC で設計データを検査する](hardware/lite/l3-a3-p32a2/VERIFY.md)
 
 ---
 
