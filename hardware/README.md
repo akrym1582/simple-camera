@@ -1,5 +1,7 @@
 # KidsCamera ハードウェア
 
+[主候補 SOC5.16](soc516/README.md) ｜ [旧版 SOC5.13](soc513/README.md)
+
 ## 廉価版（Luckfox Pico Pro）
 
 [L3 A3・P3.2A2 の注文・組立ガイド](lite/l3-a3-p32a2/README.md) をご覧ください。短絡保護などの確認が残り、発注保留です。
