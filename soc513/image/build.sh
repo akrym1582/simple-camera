@@ -6,6 +6,7 @@ export PROFILE=${1:-inspection}
 export BOARD=513
 case "$PROFILE" in
     panel516) BOARD=516; PROFILE=panel ;;
+    panel517) BOARD=517; PROFILE=panel ;;
     inspection|bench|panel) ;;
     *) exit 2 ;;
 esac

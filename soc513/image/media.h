@@ -5,7 +5,9 @@
 #include <sys/syscall.h>
 #include <stdio.h>
 #include "panel.h"
-#ifdef M516
+#ifdef SOC517
+#define LAB_FLAG "soc517.lab="
+#elif defined(M516)
 #define LAB_FLAG "soc516.lab="
 #else
 #define LAB_FLAG "soc513.lab="

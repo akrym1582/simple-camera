@@ -108,9 +108,11 @@ def verify_fit(boot, tmp):
             require("dht11_sensor" not in read("fdtget","-l",dtb,"/").split(), "DHT11")
             for node in ["sc4336@30","sc530ai@30"]:
                 require(read("fdtget",dtb,"/i2c@ff470000/"+node,"status")=="disabled",node)
-            require(board=="513" or (board=="516" and profile=="panel"),"revision")
-            if board=="516":
+            require(board=="513" or (board in ("516","517") and profile=="panel"),"revision")
+            if board in ("516","517"):
                 require(read("fdtget",dtb,"/","kidscamera-revision")=="M516","M516 DTB")
+                if board=="517":
+                    require(read("fdtget",dtb,"/","kidscamera-case")=="SOC517","case DTB")
             else:
                 require("kidscamera-revision" not in read("fdtget","-p",dtb,"/").split(),"old DTB")
             verify_pins(dtb)
@@ -145,7 +147,7 @@ def verify_root(tmp):
         identity=Path("photo-id").read_text().strip()
         require(identity.encode() in init and f"soc{board}.lab=".encode() in init,"supervisor")
         require(read("blkid","-p","-s","UUID","-o","value",tmp/"userdata.img")==identity,"UUID")
-        for rev in ("513","516"):
+        for rev in ("513","516","517"):
             require(f"soc{rev}.lab=".encode() not in (tmp/"env.img").read_bytes()+(tmp/"selected.dtb").read_bytes(),"default off")
     if profile!="inspection":
         require((root/"run").is_dir() and b"/usr/bin/camera" in init,"bench")
@@ -192,7 +194,12 @@ with tempfile.TemporaryDirectory(dir=".") as work, disk.open("rb") as src:
             while chunk := f.read(1<<20):
                 actual = src.read(len(chunk))
                 require(chunk==actual,name)
-                out.write(actual)
+                # 空の写真領域も全バイトを比較し、検査用コピーだけ疎にする。
+                if actual.count(0)==len(actual):
+                    out.seek(len(actual),1)
+                else:
+                    out.write(actual)
+            out.truncate()
     env = (tmp/"env.img").read_bytes()
     require(zlib.crc32(env[4:])==int.from_bytes(env[:4],"little"),"env CRC")
     require(b"root=/dev/mmcblk1p6 " in env and b"blkdevparts=mmcblk1:32K(env),512K@32K(idblock),256K(uboot),32M(boot),256M(userdata),-(rootfs)" in env,"TF layout")
