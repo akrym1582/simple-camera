@@ -87,11 +87,13 @@ static int session(int dir,const char *input,unsigned char *frame,double k) {
             if (rc) return rc;
         }
         if (display(frame,k,a==TAKE)) return 1;
+#ifndef HOST_TEST
+        // 転送自体が更新間隔を超えても、次のセンサー初期化より先にキーを読む。
+        if (panel_enabled && panel_now(&ms)) return 1;
+#endif
+        if (a==VIEW) c.shown=ms;
         if (a==TAKE) {
             // 取得・同期・描画時間は確認の1秒に含めない。模擬入力は仮想時刻を維持。
-#ifndef HOST_TEST
-            if (panel_enabled && panel_now(&ms)) return 1;
-#endif
             c.phase=REVIEW;
             c.reviewed=ms;
         }

@@ -9,6 +9,8 @@ build/camera: camera.c controls.h session.h gallery.h
 	mkdir -p build
 	$(CC) $(CPPFLAGS) $(FLAGS) -DHOST_TEST $< $(LDLIBS) -lm -o $@
 test: build/camera
+	$(CC) $(CPPFLAGS) $(FLAGS) test_pixels.c $(LDLIBS) -o build/test_pixels
+	build/test_pixels
 	$(CC) $(FLAGS) test_layout.c -o build/test_layout
 	build/test_layout
 	$(CC) $(FLAGS) test_graph.c -o build/test_graph

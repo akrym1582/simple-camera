@@ -22,16 +22,16 @@ static int save(int dir,const unsigned char *frame,double k,int announce) {
 }
 int grab(const char *device,unsigned char *buf,unsigned w,unsigned h) {
     (void)device; (void)buf; (void)w; (void)h;
-    if (index_in==3) clock_ms+=1200;
-    if (index_in>3) assert(index_in==5);
+    if (index_in==4) clock_ms+=1200;
+    if (index_in>4) assert(index_in==6);
     return 0;
 }
 #include "session.h"
 int panel_sample(unsigned long long *ms,int *key,int *usb) {
-    // 100+1200+1300+1100=3700 で表示完了。4699 ではまだ消さない。
-    static const unsigned events[][3]={{0,0,0},{50,1,0},{100,0,0},
-                                       {4699,0,0},{4700,0,0},{4710,0,1}};
-    assert(index_in<6);
+    // 600+1200+1300+1100=4200 で表示完了。5199 ではまだ消さない。
+    static const unsigned events[][3]={{0,0,0},{510,0,0},{550,1,0},{600,0,0},
+                                       {5199,0,0},{5200,0,0},{5210,0,1}};
+    assert(index_in<7);
     const unsigned *e=events[index_in++];
     clock_ms=*ms=e[0]; *key=e[1]; *usb=e[2];
     return 0;
@@ -40,13 +40,14 @@ int panel_send(const unsigned char *frame,size_t n) {
     assert(n==sizeof lcd);
     draws++;
     assert((frame[220*640+280]!=0)==(draws==2));
+    if (draws==1) clock_ms+=500; // 次の510 msで再取得せず押下を待つ。
     if (draws==2) { clock_ms+=1100; return fail==2; }
     return 0;
 }
 int panel_now(unsigned long long *ms) {
-    assert(draws==2 && clock_ms==3700);
+    if (draws==2) assert(clock_ms==4200);
     *ms=clock_ms;
-    return fail==3;
+    return fail==3 && draws==2;
 }
 int main(void) {
     int dir=open(".",O_DIRECTORY|O_RDONLY);
