@@ -17,6 +17,8 @@ test: build/camera
 	build/test_storage
 	$(CC) $(FLAGS) test_panel.c -o build/test_panel
 	build/test_panel
+	$(CC) $(CPPFLAGS) $(FLAGS) test_review.c $(LDLIBS) -o build/test_review
+	build/test_review
 	$(CC) $(FLAGS) -DPANEL -I. -DLENS_K='"0"' -DPHOTO_ID='"test"' -DPHOTO_UUID='{0}' panel.c image/bench-init.c -o build/test_init
 	$(CC) $(FLAGS) -DLENS_K='"0.000000000"' -fsyntax-only image/bench-init.c
 	bash -n image/build.sh
