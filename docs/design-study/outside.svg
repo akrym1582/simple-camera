@@ -1,0 +1,45 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1200 740" width="1200" height="740" role="img" aria-labelledby="title desc">
+<title id="title">手のひらサイズのカメラの外観案</title>
+<desc id="desc">白い筐体、左寄りに見えるレンズ、上部の光学窓と赤い照光ボタン。幅100、高さ68、奥行36ミリの寸法目標。</desc>
+<defs>
+ <linearGradient id="face" x2=".8" y2="1"><stop stop-color="#fffdf5"/><stop offset="1" stop-color="#ede9db"/></linearGradient>
+ <radialGradient id="glass"><stop stop-color="#0e2134"/><stop offset=".68" stop-color="#1e5260"/><stop offset="1" stop-color="#0c202d"/></radialGradient>
+</defs>
+<rect width="1200" height="740" fill="#edf3f2"/>
+<g font-family="Noto Sans CJK JP, sans-serif" fill="#143441">
+<text x="52" y="52" font-size="24" font-weight="bold">01　外観案　／　Sense・固定焦点</text>
+<text x="1145" y="51" text-anchor="end" font-size="19">寸法目標 mm　・　製造図ではありません</text>
+<ellipse cx="490" cy="592" rx="389" ry="47" fill="#193b47" opacity=".10"/>
+<g stroke="#244450" stroke-width="3" stroke-linejoin="round">
+ <path d="M119 246 Q119 222 145 203 L291 100 Q306 90 328 90 H849 Q897 90 897 138 V448 Q897 475 876 491 L711 608 L685 250Z" fill="#a3babe"/>
+ <path d="M136 211 L291 100 Q306 90 328 90 H849 Q871 90 885 104 L705 228Z" fill="#faf6ea"/>
+ <path d="M847 132 Q861 144 861 162 V500" fill="none" stroke-width="2"/>
+ <rect x="120" y="210" width="600" height="408" rx="46" fill="url(#face)"/>
+ <g transform="translate(696 150)">
+  <ellipse rx="65" ry="30" fill="#244450"/>
+  <path d="M-55 0V-20H55V0 A55 23 0 0 1 -55 0Z" fill="#ae392e"/>
+  <ellipse cy="-20" rx="55" ry="23" fill="#f96545"/>
+  <ellipse cy="-20" rx="37" ry="14" fill="#ff8a63" stroke="none"/>
+ </g>
+ <rect x="300" y="234" width="216" height="144" rx="18" fill="#355764"/>
+ <path d="M304 372 L407 285 H496 L514 373Z" fill="#1c3746" stroke="none"/>
+ <rect x="409" y="266" width="69" height="49" rx="6" fill="#cde5e4"/>
+ <circle cx="408" cy="498" r="78" fill="#d4d8cb"/>
+ <circle cx="408" cy="498" r="60" fill="#274654"/>
+ <circle cx="408" cy="498" r="44" fill="url(#glass)" stroke="#91bbc3"/>
+ <circle cx="408" cy="498" r="19" fill="#071822"/>
+ <circle cx="393" cy="481" r="9" fill="#e1ffff" opacity=".8" stroke="none"/>
+ <path d="M641 258 V569 M663 258 V569 M685 269 V558" stroke="#d4d8ce" stroke-width="10" stroke-linecap="round"/>
+</g>
+<g fill="none" stroke="#21746e" stroke-width="2">
+ <path d="M463 338 L827 338 L929 250 H965 M731 127 H965 M475 494 H845 L943 420 H965"/>
+ <path d="M120 644V672 M720 644V672 M120 658H720 M78 210H106 M78 618H106 M92 210V618 M739 632L920 503 M730 622L748 642 M911 493L929 513"/>
+</g>
+<g font-size="21" font-weight="bold">
+ <text x="976" y="134">照光シャッター</text><text x="976" y="257">貫通窓</text><text x="976" y="427">レンズ開口</text>
+ <text x="420" y="689" text-anchor="middle">100</text><text x="49" y="421">68</text><text x="844" y="595">36</text>
+</g>
+<g font-size="18" fill="#365761">
+ <text x="976" y="164">押下と表示を兼用</text><text x="976" y="287">画面を省く案</text><text x="976" y="457">位置は仮置き</text>
+ <text x="1140" y="690" text-anchor="end">底面から外部 5 V 給電</text>
+</g></g></svg>

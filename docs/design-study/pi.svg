@@ -1,0 +1,63 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1200" height="760" viewBox="0 0 1200 760" role="img" aria-labelledby="title desc">
+<title id="title">Pi Zero 2 WH と Camera Module 3 標準の簡素案</title>
+<desc id="desc">左は外観、右は前から見た予約空間と断面。幅120、高さ84、奥行42ミリは仮寸法。レンズの後方にPiを配置し、給電は底面を想定。</desc>
+<defs>
+ <linearGradient id="shell" x2=".25" y2="1"><stop stop-color="#26706f"/><stop offset="1" stop-color="#134549"/></linearGradient>
+ <radialGradient id="lens"><stop stop-color="#050f1b"/><stop offset=".7" stop-color="#1c455b"/><stop offset="1" stop-color="#0b1826"/></radialGradient>
+</defs>
+<rect width="1200" height="760" fill="#f4f3eb"/>
+<g font-family="Noto Sans CJK JP,sans-serif" fill="#133841">
+<text x="46" y="53" font-size="27" font-weight="bold">Pi Zero 2 WH　／　標準画角の AF を残す案</text>
+<text x="1154" y="52" font-size="19" text-anchor="end">仮寸法 mm　・　製造図ではありません</text>
+<path d="M46 78 H1154" stroke="#a7beba"/>
+<text x="46" y="122" font-size="21">外観　120 × 84 × 42（突起を除く）</text>
+<text x="672" y="122" font-size="21">正面透視　／　予約空間</text>
+<ellipse cx="335" cy="552" rx="266" ry="32" fill="#224448" opacity=".13"/>
+<g stroke="#123940" stroke-width="3" stroke-linejoin="round">
+ <path d="M57 251 Q57 232 75 218L154 161Q167 152 185 152H575Q610 152 610 187V455Q610 474 589 491L522 545L470 337Z" fill="#102f36"/>
+ <path d="M70 223L154 161Q167 152 185 152H575Q590 152 600 161L527 229Z" fill="#478785"/>
+ <path d="M573 187Q589 200 589 218V489" fill="none" stroke="#688988" stroke-width="2"/>
+ <rect x="57" y="215" width="480" height="336" rx="34" fill="url(#shell)"/>
+ <rect x="205" y="243" width="152" height="80" rx="14" fill="#0a2730"/>
+ <path d="M210 314L264 276H318L352 314Z" fill="#315560" stroke="none"/>
+ <rect x="264" y="262" width="51" height="30" rx="4" fill="#dae8e8"/>
+ <circle cx="281" cy="439" r="86" fill="#f1e8d3"/>
+ <circle cx="281" cy="439" r="69" fill="#123340"/>
+ <circle cx="281" cy="439" r="54" stroke="#8fbbb9" fill="url(#lens)"/>
+ <circle cx="281" cy="439" r="27" fill="#071220"/><circle cx="265" cy="423" r="9" fill="#bddde0" stroke="none"/>
+ <path d="M444 288V500M465 288V500M486 288V500" fill="none" stroke="#387471" stroke-width="9" stroke-linecap="round"/>
+ <ellipse cx="501" cy="184" rx="48" ry="20" fill="#123441"/>
+ <path d="M462 184V167H540V184A39 16 0 0 1 462 184Z" fill="#a03924"/>
+ <ellipse cx="501" cy="167" rx="39" ry="16" fill="#ff744b"/>
+</g>
+<!-- front origin 672,156 at 4 px/mm -->
+<g stroke="#264956" stroke-width="2">
+ <rect x="672" y="156" width="480" height="336" rx="26" fill="white"/>
+ <rect x="812" y="176" width="168" height="96" fill="#b7e1d8"/>
+ <rect x="1032" y="164" width="96" height="168" fill="#fed0b4"/>
+ <rect x="732" y="336" width="280" height="144" fill="#bdd8f0"/>
+ <rect x="836" y="320" width="120" height="120" rx="8" fill="#ffe69a"/>
+ <circle cx="896" cy="380" r="33" fill="#1a4651"/>
+ <path d="M956 400Q1040 417 983 458" stroke="#976625" fill="none" stroke-width="6" stroke-dasharray="7 5"/>
+ <path d="M768 480V512" stroke-width="4"/>
+</g>
+<g font-size="18">
+ <text x="878" y="231">窓</text><text x="1043" y="246">ボタン</text>
+ <text x="751" y="401">Pi WH</text><text x="896" y="387" text-anchor="middle" fill="white">AF</text>
+ <text x="1021" y="420">FFC 仮経路</text>
+ <text x="784" y="514">外部 5 V（給電口の位置は仮）</text>
+ <text x="672" y="562" font-size="20">重なる部分の奥行断面　／　合計 42</text>
+ <text x="672" y="618">前</text><text x="1130" y="618">後</text>
+ <g stroke="#264956" stroke-width="2">
+  <rect x="708" y="583" width="420" height="56" fill="#dde4e2"/>
+  <rect x="728" y="583" width="140" height="56" fill="#ffe69a"/>
+  <rect x="868" y="583" width="40" height="56" fill="white"/>
+  <rect x="908" y="583" width="200" height="56" fill="#bdd8f0"/>
+ </g>
+ <text x="798" y="618" text-anchor="middle">カメラ 14</text><text x="888" y="618" text-anchor="middle">4</text>
+ <text x="1008" y="618" text-anchor="middle">Pi・端子 20</text>
+ <text x="54" y="620">液晶・内蔵電池なし。上面のボタンで撮影と状態表示。</text>
+ <path d="M46 663H1154" stroke="#a7beba"/>
+ <text x="46" y="705">前後の壁は各 2。空き 4 は設計上の仮置き。フレキの曲げ、ヘッダー、抜き差し、放熱は未確認。</text>
+ <text x="46" y="735">本体充電・USB 写真転送は未採用。電源を外した状態での寸法照合が先です。</text>
+</g></g></svg>
