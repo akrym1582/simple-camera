@@ -1,6 +1,6 @@
 # KidsCamera ハードウェア
 
-[主候補 SOC5.16](soc516/README.md) ｜ [旧版 SOC5.13](soc513/README.md)
+[主候補 SOC5.17](soc517/README.md) ｜ [旧版 SOC5.16](soc516/README.md) ｜ [旧版 SOC5.13](soc513/README.md)
 
 ## 廉価版（Luckfox Pico Pro）
 
