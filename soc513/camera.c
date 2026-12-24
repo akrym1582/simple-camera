@@ -30,12 +30,14 @@ int grab(const char *, unsigned char *, unsigned, unsigned);
 static unsigned char clamp(int x) { return x<0 ? 0 : x>255 ? 255 : x; }
 
 static int full_range;
-static void pixel(const unsigned char *src,int x,int y,double k,unsigned char *rgb) {
-    const double cx=(W-1)*.5, cy=(H-1)*.5;
-    double dx=x-cx, dy=y-cy;
-    double r2=(dx*dx+dy*dy)/(cx*cx+cy*cy);
-    double scale=(1+k*r2)/(1+(k>0?k:0));
-    double sx=cx+dx*scale, sy=cy+dy*scale;
+static inline void color(int luma,int u,int v,unsigned char *rgb) {
+    int c=full_range ? 256*luma : 298*(luma-16);
+    rgb[0]=clamp((c+(full_range?359:409)*v+128)>>8);
+    rgb[1]=clamp((c-(full_range?88:100)*u-(full_range?183:208)*v+128)>>8);
+    rgb[2]=clamp((c+(full_range?454:516)*u+128)>>8);
+}
+
+static inline void interpolate(const unsigned char *src,double sx,double sy,unsigned char *rgb) {
     int ix=(int)sx, iy=(int)sy;
     int nx=ix+(ix<W-1), ny=iy+(iy<H-1);
     double a=sx-ix, b=sy-iy;
@@ -44,10 +46,42 @@ static void pixel(const unsigned char *src,int x,int y,double k,unsigned char *r
     // NV12 は2×2画素に U,V が1組。黒はフルレンジで0、限定レンジで16。
     int uv=N+((int)(sy+.5)/2)*W+((int)(sx+.5)&~1);
     int u=src[uv]-128, v=src[uv+1]-128;
-    int c=full_range ? 256*luma : 298*(luma-16);
-    rgb[0]=clamp((c+(full_range?359:409)*v+128)>>8);
-    rgb[1]=clamp((c-(full_range?88:100)*u-(full_range?183:208)*v+128)>>8);
-    rgb[2]=clamp((c+(full_range?454:516)*u+128)>>8);
+    color(luma,u,v,rgb);
+}
+
+static inline void pair_pixel(const unsigned char *src,int x,int y,double k,unsigned char *rgb,unsigned char *mirror) {
+    // 無補正なら元の画素中心に一致する。プレビューでも補間は不要。
+    if (k==0) {
+        int uv=N+(y/2)*W+(x&~1);
+        color(src[y*W+x],src[uv]-128,src[uv+1]-128,rgb);
+        return;
+    }
+    const double cx=(W-1)*.5, cy=(H-1)*.5;
+    double dx=x-cx, dy=y-cy;
+    double r2=(dx*dx+dy*dy)/(cx*cx+cy*cy);
+    double scale=(1+k*r2)/(1+(k>0?k:0));
+    double sx=cx+dx*scale, sy=cy+dy*scale;
+    interpolate(src,sx,sy,rgb);
+    // 左右の画素は半径と参照する行が同じ。左右の座標を独立に求め、元の補間精度を保つ。
+    if (mirror) interpolate(src,cx-dx*scale,sy,mirror);
+}
+
+static void pixel(const unsigned char *src,int x,int y,double k,unsigned char *rgb) {
+    pair_pixel(src,x,y,k,rgb,NULL);
+}
+
+static void convert_row(const unsigned char *src,int y,double k,unsigned char *row) {
+    if (k==0) {
+        // 隣の2画素で色差を共有する。色変換と丸めは補正経路と同じ。
+        const unsigned char *l=src+y*W, *uv=src+N+(y/2)*W;
+        for (int x=0;x<W;x+=2) {
+            int u=uv[x]-128, v=uv[x+1]-128;
+            color(l[x],u,v,row+x*3);
+            color(l[x+1],u,v,row+x*3+3);
+        }
+    } else {
+        for (int x=0;x<W/2;x++) pair_pixel(src,x,y,k,row+x*3,row+(W-1-x)*3);
+    }
 }
 
 // 中心からの半径は対角線の半分を1とする。出力側から元画像を逆引きして穴を防ぐ。
@@ -68,7 +102,7 @@ static void encode(FILE *out, const unsigned char *src, double k) {
     // 64 MiB 機なので、RGB 全画面をもう1枚持たず走査線だけ作る。
     unsigned char row[W*3];
     for (int y=0;y<H;y++) {
-        for (int x=0;x<W;x++) pixel(src,x,y,k,row+x*3);
+        convert_row(src,y,k,row);
         if (y==H/2 && fault("mid")) _exit(9);
         JSAMPROW line=row;
         jpeg_write_scanlines(&jpeg,&line,1);

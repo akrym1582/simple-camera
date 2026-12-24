@@ -1,9 +1,11 @@
-name: SOC513 offline
+name: Mini A offline (SOC513 and SOC516)
 on:
   pull_request:
     paths:
       - 'soc513/**'
       - 'hardware/soc513/**'
+      - 'hardware/soc516/**'
+      - 'hardware/soc517/**'
       - '.github/workflows/soc513.yml'
 permissions:
   contents: read
@@ -30,3 +32,21 @@ jobs:
           cd Case
           "$RUNNER_TEMP/mesh/bin/python" verify_case.py | tee "$RUNNER_TEMP/mesh.log"
           grep -Fx 'Checks 3353 Issues 0' "$RUNNER_TEMP/mesh.log"
+          cd ../../soc516
+          sha256sum -c SHA256SUMS
+          python3 check.py
+          cc -Wall -Wextra -Werror -O2 model/seq_test.c -o "$RUNNER_TEMP/seq516"
+          "$RUNNER_TEMP/seq516"
+          cd Case516
+          "$RUNNER_TEMP/mesh/bin/python" verify_case.py | tee "$RUNNER_TEMP/mesh516.log"
+          grep -Fx 'Checks 3353 Issues 0' "$RUNNER_TEMP/mesh516.log"
+          grep -F '50.8 0.798 1.948 3.032' "$RUNNER_TEMP/mesh516.log"
+          grep -F '55 front housing overlap mm3 3.072' "$RUNNER_TEMP/mesh516.log"
+          cd ../../soc517
+          sha256sum -c SHA256SUMS
+          cd Case517
+          "$RUNNER_TEMP/mesh/bin/python" detail.py | tee "$RUNNER_TEMP/mesh517.log"
+          grep -Fx 'Checks 3353 Issues 0' "$RUNNER_TEMP/mesh517.log"
+          grep -Fx 'checks including sensitivity 3682 issues 0' "$RUNNER_TEMP/mesh517.log"
+          grep -F '50 -2.013 1.137 5.843' "$RUNNER_TEMP/mesh517.log"
+          grep -F '53 front housing overlap mm3 8.936' "$RUNNER_TEMP/mesh517.log"

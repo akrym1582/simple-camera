@@ -1,6 +1,6 @@
-# Mini A の Linux と写真保存 ｜ Rev.SOC5.13
+# Mini A の Linux と写真保存 ｜ SOC5.17・旧 SOC5.16・旧 SOC5.13 共通
 
-[組立と端子図](../hardware/soc513/README.md) ｜ [リポジトリの入口](../README.md)
+[主候補 SOC5.17](../hardware/soc517/README.md) ｜ [共通基板 M516](../hardware/soc516/README.md) ｜ 旧 [組立と端子図](../hardware/soc513/README.md) ｜ [リポジトリの入口](../README.md)
 
 **EXPERIMENTAL　実カードへの書き込み・通電は保留です。** PC で写真保存と画面を試し、Mini A 用 Linux を生成できます。[開発像の仕組みと停止条件](BENCH.md)を先に確認してください。bench は RAM で自己検査して監督入力を待つ版、inspection は待機専用です。この2種類は実端子を駆動しません。別の [PANEL-LAB の操作・既存写真・マウント](PANEL.md) は技術者の検証用です。全構成で電源保持と USB サービスは無効です。以下の PC 試験にカメラや SD カードは不要です。
 
@@ -17,7 +17,7 @@ cd kids513/soc513
 make test
 ```
 
-上は **マージ後** の通常手順です。マージ前に [PR #20](https://github.com/akrym1582/simple-camera/pull/20) を確認する場合だけ clone 行の `--branch main` を `--branch soc513/main` に替えます。既存フォルダーは上書きしません。形式・接続・模擬端子・保存領域の C 試験が成功し、撮影13件＋校正1件の OK が出ます。
+上は **マージ後** の通常手順です。マージ前に [PR #22](https://github.com/akrym1582/simple-camera/pull/22) を確認する場合だけ clone 行の `--branch main` を `--branch soc517/compact` に替えます。既存フォルダーは上書きしません。形式・接続・模擬端子・保存領域の C 試験が成功し、撮影13件＋校正1件の OK が出ます。
 
 ## 2　PC だけで撮影から取り出しまで試す
 
@@ -67,20 +67,30 @@ export SDK="$HOME/luckfox-sdk-soc513"
 git init "$SDK"
 git -C "$SDK" fetch --depth=1 https://github.com/LuckfoxTECH/luckfox-pico.git 824b817f889c2cbff1d48fcdb18ab494a68f69d1
 git -C "$SDK" checkout --detach FETCH_HEAD
-bash image/build.sh bench
+bash image/build.sh panel517
 out=$(cat build/current)
 (cd "$out" && sha256sum -c SHA256SUMS)
 python3 image/check_media.py "$out"
 ```
 
-待機専用版は bench を inspection に替えます。専用パネル版は [別の検証手順](PANEL.md) を参照してください。SDK は新規ディレクトリを使います。既に同じ完全版を取得済みなら SDK の変数だけ設定し、git の3行を省略します。失敗時は古い出力を使わず、最初のエラーを解消してから再実行します。出力は build/sd-… ごとに独立です。
+主候補は `panel517` です。旧 SOC5.16 は `panel516` を選びます。旧 SOC5.13 の場合のみ `bench`（RAM）、`inspection`（待機）、`panel`（旧パネル）に替えます。専用パネル版は [別の検証手順](PANEL.md) を参照してください。SDK は新規ディレクトリを使います。既に同じ完全版を取得済みなら SDK の変数だけ設定し、git の3行を省略します。失敗時は古い出力を使わず、最初のエラーを解消してから再実行します。出力は build/sd-… ごとに独立です。
 
 - [生成処理](image/build.sh) は固定 SDK の SD_CARD / RV1103 Mini、32ビット ARM hard-float、U-Boot、Linux、最小 Buildroot 2023.02.6 を使用。SDK の一部ファイル名は共通の rv1106 です。[選択する DTS](image/mini.dts) は rv1103g-luckfox-pico-mini。Pro 用、Pi 用、SPI NAND 用は使いません。
 - [展開検査](image/audit.py) は区画6個のオフセットと格納内容、env CRC、FIT 既定のカーネル・DTB と SHA256、SC3336 内蔵、他センサー無効、SD、既定のピン参照、ARM の依存、IQ、空の DCIM を確認します。rootfs は読み取り専用指定の ext4 32 MiB、別の写真領域は ext4 256 MiB。原案の SquashFS・動的 UUID 照合は未統合です。ログイン、共通鍵、リモートシェルは入れません。
 - 実機 RAM 64 MiB のうち CMA 設定24 MiB。NV12 1枚約4.27 MiB、ドライバー用最大3枚と退避1枚で約17.1 MiB相当、RGB作業行6,912バイト。ISP・AIQ・カーネル・JPEG 等が別に必要です。CMA と空きメモリーを二重計上せず実機100枚でピーク・連続確保・発熱を測定するまで成立未確認です。
-- 成功時は `SOC513-MiniA-BENCH-RAM.img`（待機専用なら `SOC513-MiniA-INSPECTION-ONLY.img`）、同名の `.img.xz`、`SHA256SUMS`、`manifest.txt` ができます。日時・UUID によりハッシュは毎回変わります。検査像には SDK 由来の IQ・ライブラリが含まれ、再配布条件を確認できていません。公開 CI にアップロードせず、利用者の手元で生成します。
+- 成功時は `SOC517-MiniA-PANEL-LAB.img`、同名の `.img.xz`、`SHA256SUMS`、`manifest.txt` ができます。日時・UUID によりハッシュは毎回変わります。検査像には SDK 由来の IQ・ライブラリが含まれ、再配布条件を確認できていません。公開 CI にアップロードせず、利用者の手元で生成します。
 
-### 検査結果
+### 5.17 の検査結果
+
+[M516 と SOC5.17 の区別・ケース確認](../hardware/soc517/README.md) ｜ [撮影処理の測定](SPEED.md)
+
+[SHA256](../hardware/soc517/evidence/SHA256SUMS) と [内容一覧](../hardware/soc517/evidence/manifest.txt)。Ubuntu 24.04 の空の出力先で固定 SDK と取得キャッシュを使い、49af0ea 相当の make arm、kernel.sh、finish.sh を工程別に実行しました。生像336,592,896バイト、xz 5,464,192バイト。展開ハッシュ、M516 と SOC517 の DTB 識別、CSI、IQ、ARM 依存と空の写真領域を確認。QEMU 11件成功、ホスト専用の障害注入2件は除外。実機起動は未確認です。
+
+### 旧 5.16 の検査結果
+
+[ハッシュ](../hardware/soc516/evidence/SHA256SUMS) と [内容一覧](../hardware/soc516/evidence/manifest.txt) を公開しています。生成物は SOC516-MiniA-PANEL-LAB.img.xz です。実カードには書きません。
+
+### 旧 5.13 の検査結果
 
 **開発像 BENCH-RAM**　[チェックサム](evidence/bench/SHA256SUMS) ｜ [内容一覧](evidence/bench/manifest.txt)。Ubuntu 24.04 の新規出力先でソース取得キャッシュを使い、7744954 の `bash image/build.sh bench` を通しで実行しました。生イメージ336,592,896バイト、xz圧縮後5,457,212バイト。展開後の SHA256 一致。選択 DTB と IQ は追加検査でも照合済みです。像から抽出した ARM32 アプリで QEMU ユーザーモード9件合格、障害注入2件はホスト限定。RAM 自己検査のアプリ経路を含みます。起動・PID 1・配線・実レンズ・USB は試験していません。
 
@@ -103,4 +113,4 @@ python3 image/check_media.py "$out"
 | ビルドが止まる | SDK の版、空白のないパス、容量、依存取得。sudo でビルドしない |
 | JPEG がない | 空き容量・入力寸法・終了コード。実機では IQ、CSI 向き、ISP、色形式、AE/AWB 未収束も要確認 |
 | カードを読めない | 自動フォーマットしない。安定環境で複製し検査。復旧前に原本へ書かない |
-| USB に現れない | 現版では無効。PC で試さず、[電源と配線の審査](../hardware/soc513/README.md)へ戻る |
+| USB に現れない | 現版では無効。PC で試さず、[電源と配線の審査](../hardware/soc516/README.md)へ戻る |

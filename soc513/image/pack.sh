@@ -45,6 +45,8 @@ Path("identity.h").write_text('#define PHOTO_ID "'+str(value)+'"\n#define PHOTO_
                               ','.join(map(str,value.bytes))+'}\n')
 ID
     extra=(-DPANEL -include identity.h panel.c)
+    if [[ $(cat board) == 516 ]]; then extra+=(-DM516); fi
+    if [[ $(cat board) == 517 ]]; then extra+=(-DSOC517); fi
 fi
 "$t-gcc" "${extra[@]}" -Os -Wall -Werror "-DLENS_K=\"$k\"" "$init" -o root/sbin/init
 cp "$kernel/boot.img" "$uboot/uboot.img" images/

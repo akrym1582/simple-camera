@@ -1,6 +1,22 @@
 # KidsCamera
 
-## 主候補　Rev.SOC5.13（試作・発注保留）
+## 主候補　Rev.SOC5.17（試作・発注保留）
+
+**[部品と薄型ケースの組立ガイド](hardware/soc517/README.md)** ｜ [Mini A の Linux と模擬撮影](soc513/README.md)
+
+単3形 NiMH 3本、Mini A、SC3336 B、2インチ液晶。M516 基板を維持して本体を38 mmに薄型化しました。実カード書込み・通電・USB 直結・子どもの使用は保留です。
+
+![SOC5.17 前面と背面、旧版との厚さ比較](hardware/soc517/SOC517_Exterior.png)
+
+## 旧版　Rev.SOC5.16（試作・発注保留）
+
+**[部品選び・組立・配線と検査](hardware/soc516/README.md) ｜ [Linux・模擬撮影・5.16 用開発像](soc513/README.md)**
+
+Mini A ＋ SC3336 B、2インチ液晶、単3形 NiMH 3本。幅127.8 mm の小型案です。図の**右側**が今回の設計です。PC 直結、通電、SD 書込み、子どもの使用は保留です。
+
+![左は比較用の2本案、右が主候補の3本案](hardware/soc516/fig/SOC516_Comparison.png)
+
+## 旧版　Rev.SOC5.13（設計記録・発注保留）
 
 **[初めに読む　部品・組立・配線図](hardware/soc513/README.md) ｜ [Mini A 用 Linux と撮影ソフト](soc513/README.md) ｜ [シャッターと液晶の模擬試験](soc513/BENCH.md)**
 

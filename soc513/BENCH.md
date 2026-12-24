@@ -1,6 +1,6 @@
-# SOC5.13 開発用イメージの範囲
+# 共通の PC 試験と旧 SOC5.13 開発用イメージの範囲
 
-[PC からの手順](README.md) ｜ [端子と給電の審査](../hardware/soc513/README.md)
+[PC からの手順](README.md) ｜ [M516](../hardware/soc516/README.md) ｜ 旧 [端子と給電の審査](../hardware/soc513/README.md)
 
 **実カードに書かないでください。** ここで扱う2つの SD_CARD イメージは同じ Mini A のブート構成を持ちます。どちらも実機起動、電池動作、撮影、USB 直結を許可するものではありません。
 

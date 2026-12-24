@@ -5,6 +5,13 @@
 #include <sys/syscall.h>
 #include <stdio.h>
 #include "panel.h"
+#ifdef SOC517
+#define LAB_FLAG "soc517.lab="
+#elif defined(M516)
+#define LAB_FLAG "soc516.lab="
+#else
+#define LAB_FLAG "soc513.lab="
+#endif
 #define DATA_DEV "/dev/mmcblk1p5"
 #define DATA_DIR "/userdata"
 
@@ -68,8 +75,8 @@ static void lab(void) {
     int approved=0;
     if (fgets(line,sizeof line,cmd) && strchr(line,'\n')) {
         for (char *item=strtok(line," \n");item;item=strtok(NULL," \n")) {
-            if (!strncmp(item,"soc513.lab=",11)) {
-                if (approved || strcmp(item,"soc513.lab=" PHOTO_ID)) { fclose(cmd); return; }
+            if (!strncmp(item,LAB_FLAG,11)) {
+                if (approved || strcmp(item,LAB_FLAG PHOTO_ID)) { fclose(cmd); return; }
                 approved=1;
             }
         }

@@ -17,6 +17,10 @@ echo "$work"
 echo "$work" >build/current
 cp image/mini.dts "$work"
 if [[ ${PROFILE:-inspection} == panel ]]; then cat image/panel.dtsi >> "$work/mini.dts"; fi
+if [[ ${BOARD:-513} == 51[67] ]]; then
+    echo '/ { kidscamera-revision = "M516"; };' >> "$work/mini.dts"
+    if [[ $BOARD == 517 ]]; then echo '/ { kidscamera-case = "SOC517"; };' >> "$work/mini.dts"; fi
+fi
 cp "$cfg" "$work/mini.mk"
 cp "$SDK/sysdrv/tools/board/buildroot/luckfox_pico_defconfig" "$work/mini_defconfig"
 cd "$work"
