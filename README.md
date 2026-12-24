@@ -1,6 +1,14 @@
 # KidsCamera
 
-## 主候補　Rev.SOC5.13（試作・発注保留）
+## 主候補　Rev.SOC5.16（試作・発注保留）
+
+**[部品選び・組立・配線と検査](hardware/soc516/README.md)**
+
+Mini A ＋ SC3336 B、2インチ液晶、単3形 NiMH 3本。幅127.8 mm の小型案です。図の**右側**が今回の設計です。PC 直結、通電、SD 書込み、子どもの使用は保留です。
+
+![左は比較用の2本案、右が主候補の3本案](hardware/soc516/fig/SOC516_Comparison.png)
+
+## 旧版　Rev.SOC5.13（設計記録・発注保留）
 
 **[初めに読む　部品・組立・配線図](hardware/soc513/README.md) ｜ [Mini A 用 Linux と撮影ソフト](soc513/README.md) ｜ [シャッターと液晶の模擬試験](soc513/BENCH.md)**
 
